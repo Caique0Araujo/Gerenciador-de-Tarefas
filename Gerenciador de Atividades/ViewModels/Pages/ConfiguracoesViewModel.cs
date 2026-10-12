@@ -65,6 +65,10 @@ public partial class ConfiguracoesViewModel : ViewModelBase
     [ObservableProperty]
     private int _indiceTema;
 
+    /// <summary>Fechar a janela mantém o app na bandeja.</summary>
+    [ObservableProperty]
+    private bool _fecharParaBandeja;
+
     [ObservableProperty]
     private bool _resumoIncluirTempos;
 
@@ -91,6 +95,7 @@ public partial class ConfiguracoesViewModel : ViewModelBase
         try
         {
             IndiceTema = (int)_tema.TemaAtual;
+            FecharParaBandeja = _configuracoes.FecharParaBandeja;
             ResumoIncluirTempos = _configuracoes.ResumoIncluirTempos;
             ResumoIncluirHoje = _configuracoes.ResumoIncluirHoje;
             PadraoCodigo = _configuracoes.PadraoCodigoCard;
@@ -115,6 +120,14 @@ public partial class ConfiguracoesViewModel : ViewModelBase
         if (!_carregando && tema != _tema.TemaAtual)
         {
             _tema.Aplicar(tema);
+        }
+    }
+
+    partial void OnFecharParaBandejaChanged(bool value)
+    {
+        if (!_carregando)
+        {
+            _configuracoes.FecharParaBandeja = value;
         }
     }
 

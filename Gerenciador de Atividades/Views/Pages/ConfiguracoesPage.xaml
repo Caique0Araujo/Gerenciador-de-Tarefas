@@ -52,6 +52,26 @@
             </Grid>
         </Border>
 
+        <Border Margin="{StaticResource EspacoEntreCartoes}" Style="{StaticResource Cartao}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ui:SymbolIcon Style="{StaticResource IconeCartao}" Symbol="ArrowMinimize24" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock FontWeight="SemiBold" Text="Fechar para a bandeja" />
+                    <TextBlock Style="{StaticResource TextoSecundario}" Text="O X da janela esconde o app perto do relógio do Windows, em vez de encerrar. O cronômetro continua correndo. Para sair de verdade, use &quot;Sair&quot; no menu do ícone da bandeja." />
+                </StackPanel>
+                <ui:ToggleSwitch
+                    Grid.Column="2"
+                    Margin="16,0,0,0"
+                    VerticalAlignment="Center"
+                    IsChecked="{Binding ViewModel.FecharParaBandeja}" />
+            </Grid>
+        </Border>
+
         <TextBlock
             Margin="0,16,0,8"
             Style="{StaticResource TextoTituloSecao}"

@@ -55,7 +55,7 @@ A especificação completa está no [`CLAUDE.md`](../CLAUDE.md); cada tarefa ref
 | 23 | [Importar da planilha atual](23-importar-planilha.md) _(opcional)_ | 21 | ⬜ |
 | 24 | [Exportação CSV/Excel](24-exportacao.md) | 18 | ⬜ |
 | 25 | [Backup automático e manual](25-backup.md) | 21 | ⬜ |
-| 26 | [Ícone na bandeja do sistema](26-bandeja.md) | 22 | ⬜ |
+| 26 | [Ícone na bandeja do sistema](26-bandeja.md) | 22 | 🔎 |
 | 27 | [Filtros favoritos](27-filtros-favoritos.md) | 10 | ⬜ |
 | 28 | [Relatórios por Dia e por Ciclo](28-relatorios-dia-ciclo.md) | 18 | ⬜ |
 | 29 | [Modelo do resumo da daily configurável](29-modelo-resumo.md) | 17, 20 | ⬜ |

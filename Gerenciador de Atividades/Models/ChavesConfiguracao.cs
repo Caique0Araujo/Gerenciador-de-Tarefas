@@ -17,4 +17,7 @@ public static class ChavesConfiguracao
 
     /// <summary>Resumo da daily: incluir a seção "Hoje" por padrão ("1"/"0").</summary>
     public const string ResumoIncluirHoje = "ResumoIncluirHoje";
+
+    /// <summary>Fechar a janela mantém o app na bandeja do sistema ("1"/"0").</summary>
+    public const string FecharParaBandeja = "FecharParaBandeja";
 }

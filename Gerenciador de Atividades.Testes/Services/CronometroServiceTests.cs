@@ -153,4 +153,17 @@ public class CronometroServiceTests : IDisposable
 
         Assert.Equal(300, _cronometro.SegundosDecorridos);
     }
+
+    [Fact]
+    public void AposPausar_LembraAUltimaAtividadeParaRetomar()
+    {
+        Assert.Null(_cronometro.UltimaAtividadeId);
+
+        _cronometro.Iniciar(_a2);
+        Avancar(TimeSpan.FromMinutes(1));
+        _cronometro.Pausar();
+
+        Assert.Equal(_a2, _cronometro.UltimaAtividadeId);
+        Assert.Equal("Planning", _cronometro.UltimaDescricao);
+    }
 }

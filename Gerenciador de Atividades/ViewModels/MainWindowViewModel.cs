@@ -115,6 +115,17 @@ public partial class MainWindowViewModel : ObservableObject
     [ObservableProperty]
     private string _cronometroTempo = "00:00:00";
 
+    /// <summary>Dica do ícone da bandeja (mostra o cronômetro quando ligado).</summary>
+    [ObservableProperty]
+    private string _textoBandeja = "Gerenciador de Atividades";
+
+    /// <summary>Item do menu da bandeja: "Pausar cronômetro" ou "Retomar cronômetro: ...".</summary>
+    [ObservableProperty]
+    private string _textoMenuCronometro = "Cronômetro: nenhuma atividade recente";
+
+    [ObservableProperty]
+    private bool _podeUsarCronometroPelaBandeja;
+
     /// <summary>Chamado quando a janela termina de carregar: garante que exista um ciclo atual.</summary>
     public async Task InicializarAsync()
     {
@@ -133,6 +144,32 @@ public partial class MainWindowViewModel : ObservableObject
     [RelayCommand]
     private Task PausarCronometro() => _fluxoCronometro.PausarAsync();
 
+    private void AtualizarBandeja()
+    {
+        if (_cronometro.Ativo)
+        {
+            var descricao = _cronometro.Descricao ?? string.Empty;
+            var texto = $"⏱ {Tempo.FormatarHHMMSS(_cronometro.SegundosDecorridos)} · {descricao}";
+            TextoBandeja = texto.Length > 120 ? texto[..117] + "..." : texto; // limite do Windows: 128 caracteres
+            TextoMenuCronometro = "Pausar cronômetro";
+            PodeUsarCronometroPelaBandeja = true;
+            return;
+        }
+
+        TextoBandeja = TituloAplicacao;
+        if (_cronometro.UltimaAtividadeId is not null)
+        {
+            var ultima = _cronometro.UltimaDescricao ?? string.Empty;
+            TextoMenuCronometro = $"Retomar cronômetro: {(ultima.Length > 40 ? ultima[..37] + "..." : ultima)}";
+            PodeUsarCronometroPelaBandeja = true;
+        }
+        else
+        {
+            TextoMenuCronometro = "Cronômetro: nenhuma atividade recente";
+            PodeUsarCronometroPelaBandeja = false;
+        }
+    }
+
     /// <summary>Clique na descrição do cronômetro: mostra a atividade na listagem.</summary>
     public void IrParaAtividadeCronometrada()
     {
@@ -143,9 +180,41 @@ public partial class MainWindowViewModel : ObservableObject
         }
     }
 
+    /// <summary>Menu da bandeja: pausa o cronômetro ligado ou retoma a última atividade cronometrada.</summary>
+    [RelayCommand]
+    private async Task AlternarCronometroPelaBandeja()
+    {
+        try
+        {
+            if (_cronometro.Ativo)
+            {
+                await _fluxoCronometro.PausarAsync();
+                return;
+            }
+
+            if (_cronometro.UltimaAtividadeId is int id)
+            {
+                var atividade = _atividades.Obter(id);
+                if (atividade is null)
+                {
+                    _notificacao.Aviso("A última atividade cronometrada não existe mais.");
+                    return;
+                }
+
+                await _fluxoCronometro.AlternarAsync(atividade);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha no cronômetro pela bandeja.", ex);
+            _notificacao.Erro(ex.Message);
+        }
+    }
+
     private void AtualizarCronometro()
     {
         CronometroVisivel = _cronometro.Ativo;
+        AtualizarBandeja();
         if (!_cronometro.Ativo)
         {
             return;

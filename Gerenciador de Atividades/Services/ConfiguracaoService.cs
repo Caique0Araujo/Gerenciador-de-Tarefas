@@ -16,6 +16,9 @@ public interface IConfiguracaoService
     bool ResumoIncluirTempos { get; set; }
 
     bool ResumoIncluirHoje { get; set; }
+
+    /// <summary>Fechar a janela (X) esconde o app na bandeja em vez de encerrar.</summary>
+    bool FecharParaBandeja { get; set; }
 }
 
 public class ConfiguracaoService(IConfiguracaoRepositorio repositorio) : IConfiguracaoService
@@ -69,6 +72,12 @@ public class ConfiguracaoService(IConfiguracaoRepositorio repositorio) : IConfig
     {
         get => LerBool(ChavesConfiguracao.ResumoIncluirHoje, padrao: true);
         set => repositorio.Definir(ChavesConfiguracao.ResumoIncluirHoje, value ? "1" : "0");
+    }
+
+    public bool FecharParaBandeja
+    {
+        get => LerBool(ChavesConfiguracao.FecharParaBandeja, padrao: false);
+        set => repositorio.Definir(ChavesConfiguracao.FecharParaBandeja, value ? "1" : "0");
     }
 
     private bool LerBool(string chave, bool padrao) => repositorio.Obter(chave) switch

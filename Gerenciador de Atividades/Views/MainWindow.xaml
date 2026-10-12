@@ -5,6 +5,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:Gerenciador_de_Atividades.Views"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:tray="http://schemas.lepo.co/wpfui/2022/xaml/tray"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     Title="{Binding ViewModel.TituloAplicacao, Mode=OneTime}"
     Width="1280"
@@ -171,6 +172,33 @@
                 <ui:SymbolIcon Symbol="TaskListLtr24" />
             </ui:TitleBar.Icon>
         </ui:TitleBar>
+
+        <!--  Ícone na bandeja do sistema (perto do relógio)  -->
+        <tray:NotifyIcon
+            x:Name="IconeBandeja"
+            FocusOnLeftClick="False"
+            Icon="pack://application:,,,/Resources/icone.ico"
+            LeftClick="AoClicarIconeBandeja"
+            MenuOnRightClick="True"
+            TooltipText="{Binding ViewModel.TextoBandeja, Mode=OneWay}">
+            <tray:NotifyIcon.Menu>
+                <ContextMenu>
+                    <MenuItem
+                        Click="AoClicarAbrirPelaBandeja"
+                        FontWeight="SemiBold"
+                        Header="Abrir o Gerenciador de Atividades" />
+                    <Separator />
+                    <MenuItem Click="AoClicarNovaAtividadePelaBandeja" Header="Nova atividade" />
+                    <MenuItem Click="AoClicarDailyPelaBandeja" Header="Resumo da daily" />
+                    <MenuItem
+                        Click="AoClicarCronometroPelaBandeja"
+                        Header="{Binding ViewModel.TextoMenuCronometro, Mode=OneWay}"
+                        IsEnabled="{Binding ViewModel.PodeUsarCronometroPelaBandeja, Mode=OneWay}" />
+                    <Separator />
+                    <MenuItem Click="AoClicarSairPelaBandeja" Header="Sair" />
+                </ContextMenu>
+            </tray:NotifyIcon.Menu>
+        </tray:NotifyIcon>
 
         <ui:ContentDialogHost x:Name="HostDialogos" />
     </Grid>

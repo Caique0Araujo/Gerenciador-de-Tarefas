@@ -226,7 +226,7 @@ Tela **"Relatórios"** (aba própria), respeitando os mesmos filtros da listagem
 - **Tema claro/escuro** [MVP], seguindo o tema do Windows por padrão.
 - **Importar da planilha atual** (CSV/Excel) [V2], para não perder o histórico.
 - **Backup** [V2]: cópia automática diária do banco, mantendo os últimos N arquivos; exportar/importar manualmente.
-- **Ícone na bandeja** [V2]: minimizar para a bandeja e menu rápido (nova atividade, daily, cronômetro).
+- **Ícone na bandeja** [V2] ✅: menu rápido (abrir, nova atividade, daily, pausar/retomar cronômetro, sair), dica com o cronômetro e opção "Fechar para a bandeja" nas Configurações.
 - **Atalho global** [Futuro]: abrir "nova atividade rápida" de qualquer lugar do Windows.
 - **Integração** [Futuro]: lançar o tempo direto no Jira/Azure DevOps e marcar "Registrado" automaticamente.
 

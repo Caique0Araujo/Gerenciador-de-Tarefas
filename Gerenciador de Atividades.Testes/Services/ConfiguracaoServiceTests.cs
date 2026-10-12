@@ -24,6 +24,17 @@ public class ConfiguracaoServiceTests : IDisposable
         Assert.Equal(AgrupamentoService.PadraoCodigoPadrao, _servico.PadraoCodigoCard);
         Assert.True(_servico.ResumoIncluirTempos);
         Assert.True(_servico.ResumoIncluirHoje);
+        Assert.False(_servico.FecharParaBandeja);
+    }
+
+    [Fact]
+    public void FecharParaBandeja_GravaELe()
+    {
+        _servico.FecharParaBandeja = true;
+        Assert.True(_servico.FecharParaBandeja);
+
+        _servico.FecharParaBandeja = false;
+        Assert.False(_servico.FecharParaBandeja);
     }
 
     [Fact]

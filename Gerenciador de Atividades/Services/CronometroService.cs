@@ -17,6 +17,11 @@ public interface ICronometroService
 
     DateTime? IniciadoEm { get; }
 
+    /// <summary>Última atividade cronometrada nesta sessão (para "Retomar"), ou nulo.</summary>
+    int? UltimaAtividadeId { get; }
+
+    string? UltimaDescricao { get; }
+
     /// <summary>Segundos desde o início do cronômetro atual (ainda não somados à atividade).</summary>
     int SegundosDecorridos { get; }
 
@@ -84,6 +89,10 @@ public class CronometroService : ICronometroService
 
     public DateTime? IniciadoEm { get; private set; }
 
+    public int? UltimaAtividadeId { get; private set; }
+
+    public string? UltimaDescricao { get; private set; }
+
     private DateTime Agora => _relogio.GetLocalNow().DateTime;
 
     public int SegundosDecorridos =>
@@ -132,6 +141,8 @@ public class CronometroService : ICronometroService
         }
 
         var segundos = SegundosDecorridos;
+        UltimaAtividadeId = id;
+        UltimaDescricao = Descricao;
         if (somarTempo)
         {
             _atividades.AdicionarTempo(id, segundos);

@@ -21,6 +21,7 @@ somam o tempo investido em cada card.
 - **Controle de registro**: marca o que já foi lançado no sistema oficial, com indicador "HH:MM a registrar".
 - **Resumo para a daily** (`Ctrl+Shift+D`): o que foi feito no dia útil anterior, agrupado e somado, pronto para copiar.
 - **Relatórios** por atividade, projeto e tipo: atividades com o mesmo código de card (ex.: `FSL-123`) somam numa linha só.
+- **Ícone na bandeja** perto do relógio: nova atividade, daily e pausar/retomar o cronômetro sem abrir a janela; opção de fechar para a bandeja.
 - **Excluir com desfazer**, tema claro/escuro (ou acompanhando o Windows) e atalhos para tudo (`F1` lista todos).
 - Cadastros de **tipos**, **projetos** (sigla do Jira opcional) e **ciclos** (sprints, sem datas fixas).
 
@@ -124,4 +125,4 @@ Gerenciador de Atividades/                 ← raiz da solution
 - [CLAUDE.md](Gerenciador%20de%20Atividades/CLAUDE.md): especificação completa (regras de negócio, modelo de dados, decisões).
 - [Tarefas](Gerenciador%20de%20Atividades/Tarefas/README.md): plano em mini tarefas com o status de cada uma.
   - ✅ Fase 0 (base) e Fase 1 (MVP) concluídas.
-  - Fase 2 em andamento: cronômetro e publicação prontos. Próximos: backup automático, exportação para Excel, ícone na bandeja, filtros favoritos.
+  - Fase 2 em andamento: cronômetro, publicação e ícone na bandeja prontos. Próximos: backup automático, exportação para Excel, filtros favoritos.
