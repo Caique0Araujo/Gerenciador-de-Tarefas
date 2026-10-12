@@ -1,0 +1,110 @@
+<Page
+    x:Class="Gerenciador_de_Atividades.Views.Pages.TiposPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:Gerenciador_de_Atividades.Views.Pages"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="clr-namespace:Gerenciador_de_Atividades.Models"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="Tipos"
+    d:DataContext="{d:DesignInstance local:TiposPage, IsDesignTimeCreatable=False}"
+    d:DesignHeight="600"
+    d:DesignWidth="900"
+    ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
+    ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    mc:Ignorable="d">
+
+    <StackPanel Margin="{StaticResource MargemPagina}">
+        <Grid Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock
+                Margin="0,0,24,0"
+                VerticalAlignment="Center"
+                Style="{StaticResource TextoSecundario}"
+                Text="Categorias das atividades. A ordem aqui é a ordem em que aparecem nas listas. Tipos que exigem projeto pedem o projeto do card." />
+            <ui:Button
+                Grid.Column="1"
+                Appearance="Primary"
+                Command="{Binding ViewModel.NovoCommand, Mode=OneTime}"
+                Content="Novo tipo"
+                Icon="{ui:SymbolIcon Add24}" />
+        </Grid>
+
+        <ItemsControl ItemsSource="{Binding ViewModel.Tipos, Mode=OneTime}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type models:TipoAtividade}">
+                    <Border>
+                        <Border.Style>
+                            <Style BasedOn="{StaticResource LinhaLista}" TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Ativo}" Value="False">
+                                        <Setter Property="Opacity" Value="0.6" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                                <Border Background="{Binding Cor}" Style="{StaticResource Etiqueta}">
+                                    <TextBlock Style="{StaticResource TextoEtiqueta}" Text="{Binding Nome}" />
+                                </Border>
+                                <Border Style="{StaticResource Selo}" Visibility="{Binding ExigeProjeto, Converter={StaticResource BoolParaVisibilidade}}">
+                                    <TextBlock Style="{StaticResource TextoSelo}" Text="Exige projeto" />
+                                </Border>
+                                <Border Style="{StaticResource Selo}" Visibility="{Binding Ativo, Converter={StaticResource BoolInvertidoParaVisibilidade}}">
+                                    <TextBlock Style="{StaticResource TextoSelo}" Text="Inativo" />
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Orientation="Horizontal">
+                                <ui:Button
+                                    Appearance="Transparent"
+                                    Command="{Binding DataContext.ViewModel.SubirCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                    CommandParameter="{Binding}"
+                                    Icon="{ui:SymbolIcon ArrowUp24}"
+                                    ToolTip="Mover para cima" />
+                                <ui:Button
+                                    Appearance="Transparent"
+                                    Command="{Binding DataContext.ViewModel.DescerCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                    CommandParameter="{Binding}"
+                                    Icon="{ui:SymbolIcon ArrowDown24}"
+                                    ToolTip="Mover para baixo" />
+                                <ui:Button
+                                    Appearance="Transparent"
+                                    Command="{Binding DataContext.ViewModel.EditarCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                    CommandParameter="{Binding}"
+                                    Icon="{ui:SymbolIcon Edit24}"
+                                    ToolTip="Editar" />
+                                <ui:Button
+                                    Appearance="Transparent"
+                                    Command="{Binding DataContext.ViewModel.AlternarAtivoCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                    CommandParameter="{Binding}"
+                                    Icon="{ui:SymbolIcon EyeOff24}"
+                                    ToolTip="Ativar / desativar" />
+                                <ui:Button
+                                    Appearance="Transparent"
+                                    Command="{Binding DataContext.ViewModel.ExcluirCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                    CommandParameter="{Binding}"
+                                    Icon="{ui:SymbolIcon Delete24}"
+                                    ToolTip="Excluir" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</Page>

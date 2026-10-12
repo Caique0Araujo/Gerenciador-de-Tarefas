@@ -1,0 +1,498 @@
+<Page
+    x:Class="Gerenciador_de_Atividades.Views.Pages.AtividadesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controles="clr-namespace:Gerenciador_de_Atividades.Views.Controles"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:Gerenciador_de_Atividades.Views.Pages"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:paineis="clr-namespace:Gerenciador_de_Atividades.Views.Paineis"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:vm="clr-namespace:Gerenciador_de_Atividades.ViewModels.Pages"
+    Title="Atividades"
+    d:DataContext="{d:DesignInstance local:AtividadesPage, IsDesignTimeCreatable=False}"
+    d:DesignHeight="700"
+    d:DesignWidth="1100"
+    ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
+    ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    ScrollViewer.CanContentScroll="False"
+    mc:Ignorable="d">
+
+    <Page.InputBindings>
+        <KeyBinding
+            Key="N"
+            Command="{Binding ViewModel.NovaAtividadeCommand, Mode=OneTime}"
+            Modifiers="Control" />
+        <KeyBinding
+            Key="S"
+            Command="{Binding ViewModel.SalvarCommand, Mode=OneTime}"
+            Modifiers="Control" />
+        <KeyBinding
+            Key="S"
+            Command="{Binding ViewModel.SalvarECriarOutraCommand, Mode=OneTime}"
+            Modifiers="Control+Shift" />
+        <KeyBinding Key="Escape" Command="{Binding ViewModel.CancelarEdicaoCommand, Mode=OneTime}" />
+        <KeyBinding
+            Key="F"
+            Command="{Binding ViewModel.SolicitarFocoBuscaCommand, Mode=OneTime}"
+            Modifiers="Control" />
+        <KeyBinding
+            Key="Z"
+            Command="{Binding ViewModel.DesfazerExclusaoCommand, Mode=OneTime}"
+            Modifiers="Control" />
+    </Page.InputBindings>
+
+    <Page.Resources>
+        <!--  Etiqueta de projeto: colorida, ou neutra quando "Geral"  -->
+        <Style x:Key="EtiquetaProjeto" BasedOn="{StaticResource Etiqueta}" TargetType="Border">
+            <Setter Property="Background" Value="{Binding ProjetoCor}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding TemProjeto}" Value="False">
+                    <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="TextoEtiquetaProjeto" BasedOn="{StaticResource TextoEtiqueta}" TargetType="TextBlock">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding TemProjeto}" Value="False">
+                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                    <Setter Property="FontWeight" Value="Normal" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </Page.Resources>
+
+    <Grid Margin="0,0,0,16">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!--  Filtros + ação principal  -->
+        <Grid Margin="0,0,0,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <controles:BarraFiltros x:Name="BarraDeFiltros" DataContext="{Binding ViewModel.Filtros, Mode=OneTime}" />
+            <ui:Button
+                Grid.Column="1"
+                Margin="8,0,0,8"
+                VerticalAlignment="Top"
+                Appearance="Primary"
+                Command="{Binding ViewModel.NovaAtividadeCommand, Mode=OneTime}"
+                Content="Nova atividade"
+                Icon="{ui:SymbolIcon Add24}"
+                ToolTip="Nova atividade (Ctrl+N)" />
+        </Grid>
+
+        <!--  Grade agrupada por dia  -->
+        <ui:DataGrid
+            x:Name="Grade"
+            Grid.Row="1"
+            AutoGenerateColumns="False"
+            CanUserAddRows="False"
+            CanUserDeleteRows="False"
+            CanUserReorderColumns="False"
+            CellStyle="{StaticResource CelulaGrade}"
+            CanUserResizeRows="False"
+            EnableRowVirtualization="True"
+            GridLinesVisibility="None"
+            HeadersVisibility="Column"
+            IsReadOnly="True"
+            ItemsSource="{Binding ViewModel.ItensView}"
+            MouseDoubleClick="AoClicarDuasVezes"
+            PreviewKeyDown="AoPressionarTeclaNaGrade"
+            RowHeight="40"
+            ScrollViewer.CanContentScroll="True"
+            SelectedItem="{Binding ViewModel.Selecionada}"
+            SelectionMode="Extended"
+            SelectionUnit="FullRow"
+            SelectionChanged="AoMudarSelecao"
+            Sorting="AoOrdenar"
+            VirtualizingPanel.IsVirtualizing="True"
+            VirtualizingPanel.IsVirtualizingWhenGrouping="True"
+            VirtualizingPanel.ScrollUnit="Pixel"
+            VirtualizingPanel.VirtualizationMode="Recycling">
+
+            <ui:DataGrid.InputBindings>
+                <KeyBinding
+                    Key="D"
+                    Command="{Binding ViewModel.RepetirHojeCommand, Mode=OneTime}"
+                    Modifiers="Control" />
+                <KeyBinding
+                    Key="R"
+                    Command="{Binding ViewModel.AlternarRegistroSelecionadasCommand, Mode=OneTime}"
+                    Modifiers="Control" />
+                <KeyBinding
+                    Key="T"
+                    Command="{Binding ViewModel.AlternarCronometroCommand, Mode=OneTime}"
+                    Modifiers="Control" />
+            </ui:DataGrid.InputBindings>
+
+            <ui:DataGrid.ContextMenu>
+                <ContextMenu>
+                    <MenuItem
+                        Command="{Binding ViewModel.EditarCommand, Mode=OneTime}"
+                        Header="Editar"
+                        InputGestureText="Enter">
+                        <MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="Edit24" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem
+                        Command="{Binding ViewModel.AlternarCronometroCommand, Mode=OneTime}"
+                        Header="Iniciar / pausar cronômetro"
+                        InputGestureText="Ctrl+T">
+                        <MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="Timer24" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem
+                        Command="{Binding ViewModel.RepetirHojeCommand, Mode=OneTime}"
+                        Header="Repetir hoje"
+                        InputGestureText="Ctrl+D">
+                        <MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="ArrowRepeatAll24" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Command="{Binding ViewModel.VerTotalAtividadeCommand, Mode=OneTime}" Header="Ver total desta atividade">
+                        <MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="ChartMultiple24" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem
+                        Command="{Binding ViewModel.MarcarRegistradasCommand, Mode=OneTime}"
+                        Header="Marcar como registrada"
+                        InputGestureText="Ctrl+R">
+                        <MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="CheckmarkCircle24" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Command="{Binding ViewModel.DesmarcarRegistradasCommand, Mode=OneTime}" Header="Desmarcar registro" />
+                    <Separator />
+                    <MenuItem
+                        Command="{Binding ViewModel.ExcluirCommand, Mode=OneTime}"
+                        Header="Excluir"
+                        InputGestureText="Del">
+                        <MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="Delete24" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                </ContextMenu>
+            </ui:DataGrid.ContextMenu>
+
+            <ui:DataGrid.GroupStyle>
+                <GroupStyle>
+                    <GroupStyle.ContainerStyle>
+                        <Style TargetType="GroupItem">
+                            <Setter Property="Template">
+                                <Setter.Value>
+                                    <ControlTemplate TargetType="GroupItem">
+                                        <StackPanel>
+                                            <ToggleButton
+                                                x:Name="Alternar"
+                                                Cursor="Hand"
+                                                Focusable="False"
+                                                IsChecked="True">
+                                                <ToggleButton.Template>
+                                                    <ControlTemplate TargetType="ToggleButton">
+                                                        <Border
+                                                            Margin="0,10,0,2"
+                                                            Padding="8,6"
+                                                            Background="Transparent"
+                                                            BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                                            BorderThickness="0,0,0,1">
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                    <ColumnDefinition Width="*" />
+                                                                    <ColumnDefinition Width="Auto" />
+                                                                </Grid.ColumnDefinitions>
+                                                                <ui:SymbolIcon
+                                                                    x:Name="Seta"
+                                                                    Margin="0,0,8,0"
+                                                                    FontSize="14"
+                                                                    Symbol="ChevronDown24" />
+                                                                <TextBlock
+                                                                    Grid.Column="1"
+                                                                    VerticalAlignment="Center"
+                                                                    FontSize="14"
+                                                                    FontWeight="SemiBold"
+                                                                    Text="{Binding Name, Converter={StaticResource DataGrupo}}" />
+                                                                <TextBlock
+                                                                    Grid.Column="2"
+                                                                    Margin="0,0,8,0"
+                                                                    VerticalAlignment="Center"
+                                                                    FontFamily="Consolas"
+                                                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                                                    Text="{Binding Items, Converter={StaticResource TotalGrupo}}" />
+                                                            </Grid>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsChecked" Value="False">
+                                                                <Setter TargetName="Seta" Property="Symbol" Value="ChevronRight24" />
+                                                            </Trigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </ToggleButton.Template>
+                                            </ToggleButton>
+                                            <ItemsPresenter x:Name="Itens" />
+                                        </StackPanel>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger SourceName="Alternar" Property="IsChecked" Value="False">
+                                                <Setter TargetName="Itens" Property="Visibility" Value="Collapsed" />
+                                            </Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Setter.Value>
+                            </Setter>
+                        </Style>
+                    </GroupStyle.ContainerStyle>
+                </GroupStyle>
+            </ui:DataGrid.GroupStyle>
+
+            <ui:DataGrid.Columns>
+                <DataGridTemplateColumn Width="52" CanUserSort="False">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type vm:AtividadeItemViewModel}">
+                            <ui:Button
+                                Width="30"
+                                Height="30"
+                                Margin="-8,0,0,0"
+                                Padding="0"
+                                Appearance="Transparent"
+                                Command="{Binding DataContext.ViewModel.AlternarCronometroCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                CommandParameter="{Binding}"
+                                Focusable="False">
+                                <ui:SymbolIcon FontSize="16">
+                                    <ui:SymbolIcon.Style>
+                                        <Style TargetType="ui:SymbolIcon">
+                                            <Setter Property="Symbol" Value="Play24" />
+                                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                            <Setter Property="ToolTip" Value="Iniciar cronômetro (Ctrl+T)" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding CronometroAtivo}" Value="True">
+                                                    <Setter Property="Symbol" Value="Pause24" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                                    <Setter Property="ToolTip" Value="Pausar cronômetro (Ctrl+T)" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ui:SymbolIcon.Style>
+                                </ui:SymbolIcon>
+                            </ui:Button>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
+                <DataGridTemplateColumn
+                    Width="100"
+                    Header="Projeto"
+                    SortMemberPath="ProjetoRotulo">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type vm:AtividadeItemViewModel}">
+                            <Border Style="{StaticResource EtiquetaProjeto}" ToolTip="{Binding ProjetoDica}">
+                                <TextBlock Style="{StaticResource TextoEtiquetaProjeto}" Text="{Binding ProjetoRotulo}" />
+                            </Border>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
+                <DataGridTemplateColumn
+                    Width="140"
+                    Header="Tipo"
+                    SortMemberPath="TipoNome">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type vm:AtividadeItemViewModel}">
+                            <Border Background="{Binding TipoCor}" Style="{StaticResource Etiqueta}">
+                                <TextBlock Style="{StaticResource TextoEtiqueta}" Text="{Binding TipoNome}" />
+                            </Border>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
+                <DataGridTemplateColumn
+                    Width="*"
+                    MinWidth="200"
+                    Header="Descrição"
+                    SortMemberPath="Descricao">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type vm:AtividadeItemViewModel}">
+                            <TextBlock
+                                Style="{StaticResource CelulaTexto}"
+                                Text="{Binding Descricao}"
+                                ToolTip="{Binding Descricao}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
+                <DataGridTextColumn
+                    Width="140"
+                    Binding="{Binding TempoFormatado}"
+                    Header="Tempo investido"
+                    HeaderStyle="{StaticResource CabecalhoDireita}"
+                    SortMemberPath="DuracaoSegundos">
+                    <DataGridTextColumn.ElementStyle>
+                        <Style BasedOn="{StaticResource CelulaNumero}" TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding CronometroAtivo}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </DataGridTextColumn.ElementStyle>
+                </DataGridTextColumn>
+
+                <DataGridTextColumn
+                    Width="100"
+                    Binding="{Binding Minutos}"
+                    ElementStyle="{StaticResource CelulaNumero}"
+                    Header="Minutos"
+                    HeaderStyle="{StaticResource CabecalhoDireita}" />
+
+                <DataGridTextColumn
+                    x:Name="ColunaCiclo"
+                    Width="130"
+                    Binding="{Binding CicloNome}"
+                    ElementStyle="{StaticResource CelulaTexto}"
+                    Header="Ciclo" />
+
+                <DataGridTemplateColumn
+                    Width="110"
+                    Header="Registrado"
+                    HeaderStyle="{StaticResource CabecalhoCentro}"
+                    SortMemberPath="Registrado">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type vm:AtividadeItemViewModel}">
+                            <CheckBox
+                                MinWidth="0"
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Command="{Binding DataContext.ViewModel.AlternarRegistradoCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                CommandParameter="{Binding}"
+                                Focusable="False"
+                                IsChecked="{Binding Registrado, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                ToolTip="Já registrada no sistema oficial? (Ctrl+R nas selecionadas)" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
+                <DataGridTemplateColumn
+                    Width="120"
+                    Header="Observações"
+                    HeaderStyle="{StaticResource CabecalhoCentro}">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type vm:AtividadeItemViewModel}">
+                            <ui:SymbolIcon
+                                HorizontalAlignment="Center"
+                                VerticalAlignment="Center"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Symbol="Note24"
+                                ToolTip="{Binding Observacoes}"
+                                Visibility="{Binding TemObservacoes, Converter={StaticResource BoolParaVisibilidade}}" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+            </ui:DataGrid.Columns>
+        </ui:DataGrid>
+
+        <!--  Estado vazio  -->
+        <StackPanel
+            Grid.Row="1"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Visibility="{Binding ViewModel.SemAtividades, Converter={StaticResource BoolParaVisibilidade}}">
+            <ui:SymbolIcon
+                HorizontalAlignment="Center"
+                FontSize="48"
+                Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                Symbol="TaskListLtr24" />
+            <TextBlock Style="{StaticResource TextoTituloEstadoVazio}" Text="{Binding ViewModel.TextoEstadoVazio}" />
+            <TextBlock Style="{StaticResource TextoDescricaoEstadoVazio}" Text="Pressione Ctrl+N ou use o botão abaixo para registrar uma atividade." />
+            <ui:Button
+                Margin="0,16,0,0"
+                HorizontalAlignment="Center"
+                Command="{Binding ViewModel.NovaAtividadeCommand, Mode=OneTime}"
+                Content="Nova atividade"
+                Icon="{ui:SymbolIcon Add24}" />
+        </StackPanel>
+
+        <!--  Rodapé: totais do que está filtrado + ações da seleção  -->
+        <Grid Grid.Row="2" Margin="4,10,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                <TextBlock Style="{StaticResource TextoSecundario}" Text="{Binding ViewModel.ResumoQuantidade}" />
+                <TextBlock
+                    Margin="10,0"
+                    Style="{StaticResource TextoSecundario}"
+                    Text="·" />
+                <TextBlock Style="{StaticResource TextoSecundario}" Text="{Binding ViewModel.ResumoTotal}" />
+                <TextBlock
+                    Margin="10,0"
+                    Style="{StaticResource TextoSecundario}"
+                    Text="·" />
+                <TextBlock Text="{Binding ViewModel.ResumoPendente}">
+                    <TextBlock.Style>
+                        <Style BasedOn="{StaticResource TextoSecundario}" TargetType="TextBlock">
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding ViewModel.TemPendentes}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </StackPanel>
+
+            <StackPanel
+                Grid.Column="1"
+                Orientation="Horizontal"
+                Visibility="{Binding ViewModel.TemSelecao, Converter={StaticResource BoolParaVisibilidade}}">
+                <TextBlock
+                    Margin="0,0,12,0"
+                    VerticalAlignment="Center"
+                    Style="{StaticResource TextoSecundario}"
+                    Text="{Binding ViewModel.TextoSelecao}" />
+                <ui:Button
+                    Margin="0,0,6,0"
+                    Command="{Binding ViewModel.RepetirHojeCommand, Mode=OneTime}"
+                    Content="Repetir hoje"
+                    Icon="{ui:SymbolIcon ArrowRepeatAll24}"
+                    ToolTip="Criar cópia com a data de hoje e tempo zerado (Ctrl+D)" />
+                <ui:Button
+                    Margin="0,0,6,0"
+                    Command="{Binding ViewModel.AlternarRegistroSelecionadasCommand, Mode=OneTime}"
+                    Content="Registrado"
+                    Icon="{ui:SymbolIcon CheckmarkCircle24}"
+                    ToolTip="Marcar/desmarcar como registradas (Ctrl+R)" />
+                <ui:Button
+                    Appearance="Transparent"
+                    Command="{Binding ViewModel.ExcluirCommand, Mode=OneTime}"
+                    Icon="{ui:SymbolIcon Delete24}"
+                    ToolTip="Excluir (Del)" />
+            </StackPanel>
+        </Grid>
+
+        <!--  Painel lateral de criar/editar  -->
+        <Border
+            Grid.RowSpan="3"
+            Grid.Column="1"
+            Width="400"
+            Margin="16,0,0,0"
+            Visibility="{Binding ViewModel.PainelAberto, Converter={StaticResource BoolParaVisibilidade}}">
+            <paineis:AtividadePainel DataContext="{Binding ViewModel.Formulario}" />
+        </Border>
+    </Grid>
+</Page>

@@ -1,0 +1,20 @@
+namespace Gerenciador_de_Atividades.Models;
+
+/// <summary>Chaves da tabela Configuracao.</summary>
+public static class ChavesConfiguracao
+{
+    /// <summary>Sistema | Claro | Escuro.</summary>
+    public const string Tema = "Tema";
+
+    /// <summary>Dias úteis como números do DayOfWeek separados por vírgula (padrão "1,2,3,4,5" = seg–sex).</summary>
+    public const string DiasUteis = "DiasUteis";
+
+    /// <summary>Expressão regular do código do card no início da descrição.</summary>
+    public const string PadraoCodigoCard = "PadraoCodigoCard";
+
+    /// <summary>Resumo da daily: incluir tempos por padrão ("1"/"0").</summary>
+    public const string ResumoIncluirTempos = "ResumoIncluirTempos";
+
+    /// <summary>Resumo da daily: incluir a seção "Hoje" por padrão ("1"/"0").</summary>
+    public const string ResumoIncluirHoje = "ResumoIncluirHoje";
+}

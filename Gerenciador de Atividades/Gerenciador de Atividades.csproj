@@ -1,0 +1,58 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>Gerenciador_de_Atividades</RootNamespace>
+    <AssemblyName>Gerenciador de Atividades</AssemblyName>
+    <Product>Gerenciador de Atividades</Product>
+    <AssemblyTitle>Gerenciador de Atividades</AssemblyTitle>
+    <Description>Registro e acompanhamento das atividades do dia a dia, com resumo para a daily e relatórios.</Description>
+    <Company>Caique</Company>
+    <Authors>Caique</Authors>
+    <Copyright>© 2026 Caique</Copyright>
+    <!-- Versão do app (MAIOR.MENOR.CORREÇÃO). O publicar.ps1 -Versao X.Y.Z atualiza este valor. -->
+    <Version>1.0.0</Version>
+    <ApplicationIcon>Resources\icone.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Ícone também como recurso, para a janela e a barra de tarefas -->
+    <Resource Include="Resources\icone.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+    <PackageReference Include="Dapper" Version="2.1.35" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.11" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" Version="8.0.1" />
+    <PackageReference Include="WPF-UI" Version="4.3.0" />
+    <PackageReference Include="WPF-UI.DependencyInjection" Version="4.3.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Scripts de migração do banco, lidos pelo Data/Migrador.cs -->
+    <EmbeddedResource Include="Data\Migracoes\*.sql" LogicalName="Migracoes.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Gerenciador de Atividades.Testes" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Update="Properties\Resources.Designer.cs">
+      <AutoGen>True</AutoGen>
+      <DesignTime>True</DesignTime>
+      <DependentUpon>Resources.resx</DependentUpon>
+    </Compile>
+    <EmbeddedResource Update="Properties\Resources.resx">
+      <Generator>ResXFileCodeGenerator</Generator>
+      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
+    </EmbeddedResource>
+  </ItemGroup>
+
+</Project>

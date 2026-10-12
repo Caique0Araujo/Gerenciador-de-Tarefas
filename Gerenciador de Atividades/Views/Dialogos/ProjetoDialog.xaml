@@ -1,0 +1,64 @@
+<ui:ContentDialog
+    x:Class="Gerenciador_de_Atividades.Views.Dialogos.ProjetoDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:Gerenciador_de_Atividades.Views.Dialogos"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:vm="clr-namespace:Gerenciador_de_Atividades.ViewModels.Dialogos"
+    Title="{Binding Titulo, Mode=OneTime}"
+    d:DataContext="{d:DesignInstance vm:ProjetoFormViewModel, IsDesignTimeCreatable=False}"
+    CloseButtonText="Cancelar"
+    DefaultButton="Primary"
+    DialogMaxWidth="520"
+    PrimaryButtonText="Salvar"
+    mc:Ignorable="d">
+
+    <ui:ContentDialog.Resources>
+        <Style BasedOn="{StaticResource {x:Type ui:ContentDialog}}" TargetType="{x:Type local:ProjetoDialog}" />
+    </ui:ContentDialog.Resources>
+
+    <StackPanel Width="440">
+        <TextBlock
+            Margin="0,0,0,6"
+            Style="{StaticResource RotuloCampo}"
+            Text="Nome" />
+        <ui:TextBox
+            x:Name="CampoNome"
+            MaxLength="80"
+            PlaceholderText="Ex.: FalconSL"
+            Text="{Binding Nome, UpdateSourceTrigger=PropertyChanged}" />
+
+        <TextBlock Style="{StaticResource RotuloCampo}" Text="Sigla no Jira (opcional)" />
+        <ui:TextBox
+            Width="160"
+            HorizontalAlignment="Left"
+            CharacterCasing="Upper"
+            MaxLength="{Binding TamanhoMaximoSigla, Mode=OneTime}"
+            PlaceholderText="Ex.: FSL"
+            Text="{Binding Sigla, UpdateSourceTrigger=PropertyChanged}" />
+        <TextBlock Style="{StaticResource TextoAjuda}" Text="Com a sigla, digitar &quot;FSL-123&quot; na descrição seleciona o projeto automaticamente." />
+        <TextBlock
+            Style="{StaticResource TextoAviso}"
+            Text="Este projeto já tem atividades. As descrições já lançadas continuam com a sigla antiga."
+            Visibility="{Binding MostrarAvisoSigla, Converter={StaticResource BoolParaVisibilidade}}" />
+
+        <TextBlock Style="{StaticResource RotuloCampo}" Text="Cor da etiqueta" />
+        <ListBox
+            ItemsSource="{Binding Paleta, Mode=OneTime}"
+            SelectedItem="{Binding Cor}"
+            Style="{StaticResource SeletorCor}" />
+
+        <CheckBox
+            Margin="0,12,0,0"
+            Content="Ativo"
+            IsChecked="{Binding Ativo}" />
+        <TextBlock Style="{StaticResource TextoAjuda}" Text="Projetos inativos não aparecem nas novas atividades, mas continuam no histórico." />
+
+        <TextBlock
+            Style="{StaticResource TextoErro}"
+            Text="{Binding Erro}"
+            Visibility="{Binding Erro, Converter={StaticResource TextoParaVisibilidade}}" />
+    </StackPanel>
+</ui:ContentDialog>

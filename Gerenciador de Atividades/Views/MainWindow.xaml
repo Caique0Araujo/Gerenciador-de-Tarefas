@@ -1,0 +1,177 @@
+<ui:FluentWindow
+    x:Class="Gerenciador_de_Atividades.Views.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:Gerenciador_de_Atividades.Views"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="{Binding ViewModel.TituloAplicacao, Mode=OneTime}"
+    Width="1280"
+    Height="760"
+    MinWidth="960"
+    MinHeight="600"
+    d:DataContext="{d:DesignInstance local:MainWindow, IsDesignTimeCreatable=False}"
+    d:DesignHeight="760"
+    d:DesignWidth="1280"
+    ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
+    ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    ExtendsContentIntoTitleBar="True"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    Icon="pack://application:,,,/Resources/icone.ico"
+    WindowBackdropType="Mica"
+    WindowCornerPreference="Round"
+    WindowStartupLocation="CenterScreen"
+    mc:Ignorable="d">
+
+    <ui:FluentWindow.InputBindings>
+        <KeyBinding
+            Key="D"
+            Command="{Binding ViewModel.AbrirDailyCommand, Mode=OneTime}"
+            Modifiers="Control+Shift" />
+        <KeyBinding
+            Key="N"
+            Command="{Binding ViewModel.NovaAtividadeCommand, Mode=OneTime}"
+            Modifiers="Control" />
+        <KeyBinding Key="F1" Command="{Binding ViewModel.MostrarAtalhosCommand, Mode=OneTime}" />
+    </ui:FluentWindow.InputBindings>
+
+    <Grid>
+        <ui:NavigationView
+            x:Name="NavegacaoRaiz"
+            Padding="24,0,24,0"
+            BreadcrumbBar="{Binding ElementName=Breadcrumb}"
+            FooterMenuItemsSource="{Binding ViewModel.ItensRodape, Mode=OneTime}"
+            FrameMargin="0"
+            IsBackButtonVisible="Collapsed"
+            IsFooterSeparatorVisible="False"
+            IsPaneToggleVisible="True"
+            IsTopSeparatorVisible="False"
+            MenuItemsSource="{Binding ViewModel.ItensMenu, Mode=OneTime}"
+            OpenPaneLength="220"
+            PaneDisplayMode="Left"
+            TitleBar="{Binding ElementName=BarraTitulo, Mode=OneWay}"
+            Transition="FadeInWithSlide">
+
+            <!--  Barra superior: título da página + ciclo, cronômetro e Daily  -->
+            <ui:NavigationView.Header>
+                <Grid Margin="24,24,24,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <ui:BreadcrumbBar
+                        x:Name="Breadcrumb"
+                        VerticalAlignment="Center"
+                        FontSize="26"
+                        FontWeight="SemiBold" />
+
+                    <StackPanel
+                        Grid.Column="1"
+                        VerticalAlignment="Center"
+                        Orientation="Horizontal">
+
+                        <!--  Cronômetro em andamento  -->
+                        <Border
+                            Margin="0,0,12,0"
+                            Padding="4,2,4,2"
+                            Style="{StaticResource Cartao}"
+                            Visibility="{Binding ViewModel.CronometroVisivel, Converter={StaticResource BoolParaVisibilidade}}">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:Button
+                                    Padding="8,4"
+                                    Appearance="Transparent"
+                                    Click="AoClicarCronometro"
+                                    ToolTip="{Binding ViewModel.CronometroDescricao}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon
+                                            Margin="0,0,8,0"
+                                            Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                            Symbol="Timer24" />
+                                        <TextBlock
+                                            MaxWidth="220"
+                                            Margin="0,0,10,0"
+                                            VerticalAlignment="Center"
+                                            Text="{Binding ViewModel.CronometroDescricao}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            VerticalAlignment="Center"
+                                            FontFamily="Consolas"
+                                            FontWeight="SemiBold"
+                                            Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                            Text="{Binding ViewModel.CronometroTempo}" />
+                                    </StackPanel>
+                                </ui:Button>
+                                <ui:Button
+                                    Margin="2,0,0,0"
+                                    Padding="6"
+                                    Appearance="Transparent"
+                                    Command="{Binding ViewModel.PausarCronometroCommand, Mode=OneTime}"
+                                    Icon="{ui:SymbolIcon Pause24}"
+                                    ToolTip="Pausar e somar o tempo" />
+                            </StackPanel>
+                        </Border>
+
+                        <!--  Tempo pendente de registro no ciclo atual  -->
+                        <ui:Button
+                            Margin="0,0,12,0"
+                            Appearance="Transparent"
+                            Click="AoClicarPendencias"
+                            Content="{Binding ViewModel.TextoPendencias, Mode=OneWay}"
+                            Foreground="{DynamicResource SystemFillColorCautionBrush}"
+                            Icon="{ui:SymbolIcon Clock24}"
+                            ToolTip="Tempo do ciclo atual ainda não registrado no sistema oficial. Clique para ver as atividades."
+                            Visibility="{Binding ViewModel.TemPendencias, Converter={StaticResource BoolParaVisibilidade}}" />
+
+                        <!--  Ciclo atual  -->
+                        <ui:DropDownButton
+                            Margin="0,0,12,0"
+                            Content="{Binding ViewModel.NomeCicloAtual, Mode=OneWay}"
+                            Icon="{ui:SymbolIcon ArrowRepeatAll24}"
+                            ToolTip="Ciclo atual">
+                            <ui:DropDownButton.Flyout>
+                                <ContextMenu>
+                                    <MenuItem Click="AoClicarIniciarNovoCiclo" Header="Iniciar novo ciclo..." />
+                                    <MenuItem Click="AoClicarGerenciarCiclos" Header="Gerenciar ciclos" />
+                                </ContextMenu>
+                            </ui:DropDownButton.Flyout>
+                        </ui:DropDownButton>
+
+                        <ui:Button
+                            Margin="0,0,8,0"
+                            Appearance="Transparent"
+                            Command="{Binding ViewModel.MostrarAtalhosCommand, Mode=OneTime}"
+                            Icon="{ui:SymbolIcon Keyboard24}"
+                            ToolTip="Atalhos de teclado (F1)" />
+
+                        <ui:Button
+                            Appearance="Primary"
+                            Command="{Binding ViewModel.AbrirDailyCommand, Mode=OneTime}"
+                            Content="Daily"
+                            Icon="{ui:SymbolIcon ChatMultiple24}"
+                            ToolTip="Gerar resumo para a daily (Ctrl+Shift+D)" />
+                    </StackPanel>
+                </Grid>
+            </ui:NavigationView.Header>
+
+            <!--  Notificações (snackbar) por cima do conteúdo  -->
+            <ui:NavigationView.ContentOverlay>
+                <Grid>
+                    <ui:SnackbarPresenter x:Name="ApresentadorNotificacoes" />
+                </Grid>
+            </ui:NavigationView.ContentOverlay>
+        </ui:NavigationView>
+
+        <ui:TitleBar
+            x:Name="BarraTitulo"
+            Title="{Binding ViewModel.TituloAplicacao, Mode=OneTime}"
+            CloseWindowByDoubleClickOnIcon="True">
+            <ui:TitleBar.Icon>
+                <ui:SymbolIcon Symbol="TaskListLtr24" />
+            </ui:TitleBar.Icon>
+        </ui:TitleBar>
+
+        <ui:ContentDialogHost x:Name="HostDialogos" />
+    </Grid>
+</ui:FluentWindow>

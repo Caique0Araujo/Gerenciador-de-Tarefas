@@ -1,0 +1,274 @@
+using Gerenciador_de_Atividades.Data.Repositorios;
+using Gerenciador_de_Atividades.Models;
+using Gerenciador_de_Atividades.Testes.Infra;
+
+namespace Gerenciador_de_Atividades.Testes.Data;
+
+public class AtividadeRepositorioTests : IDisposable
+{
+    private readonly BancoTemporario _bd = new();
+    private readonly AtividadeRepositorio _repo;
+    private readonly int _implementacao;
+    private readonly int _reunioes;
+    private readonly int _fsl;
+    private readonly int _eg;
+    private readonly int _cicloAtual;
+    private readonly int _cicloAnterior;
+
+    public AtividadeRepositorioTests()
+    {
+        _repo = new AtividadeRepositorio(_bd.Banco, _bd.Relogio);
+
+        var tipos = new TipoRepositorio(_bd.Banco, _bd.Relogio).Listar();
+        _implementacao = tipos.Single(t => t.Nome == "Implementação").Id;
+        _reunioes = tipos.Single(t => t.Nome == "Reuniões").Id;
+
+        var projetos = new ProjetoRepositorio(_bd.Banco, _bd.Relogio);
+        _fsl = projetos.ObterPorSigla("FSL")!.Id;
+        _eg = projetos.ObterPorSigla("EG")!.Id;
+
+        var ciclos = new CicloRepositorio(_bd.Banco, _bd.Relogio);
+        _cicloAnterior = ciclos.Inserir(new Ciclo { Nome = "Sprint 42" });
+        _cicloAtual = ciclos.Inserir(new Ciclo { Nome = "Sprint 43", Atual = true });
+    }
+
+    public void Dispose() => _bd.Dispose();
+
+    private Atividade Nova(
+        string descricao,
+        DateOnly? data = null,
+        int? tipo = null,
+        int? projeto = null,
+        int? ciclo = null,
+        int segundos = 3600,
+        string? observacoes = null)
+    {
+        var atividade = new Atividade
+        {
+            Data = data ?? new DateOnly(2026, 10, 12),
+            TipoId = tipo ?? _reunioes,
+            ProjetoId = projeto,
+            Descricao = descricao,
+            DuracaoSegundos = segundos,
+            CicloId = ciclo ?? _cicloAtual,
+            Observacoes = observacoes,
+        };
+        _repo.Inserir(atividade);
+        return atividade;
+    }
+
+    [Fact]
+    public void Inserir_EObter_TrazDadosDeTipoProjetoECiclo()
+    {
+        var a = Nova("FSL-123 – Ajuste login", tipo: _implementacao, projeto: _fsl, segundos: 16320, observacoes: "Revisar com o time");
+
+        var salvo = _repo.Obter(a.Id)!;
+
+        Assert.Equal(new DateOnly(2026, 10, 12), salvo.Data);
+        Assert.Equal("FSL-123 – Ajuste login", salvo.Descricao);
+        Assert.Equal(16320, salvo.DuracaoSegundos);
+        Assert.Equal("Implementação", salvo.TipoNome);
+        Assert.Equal("FalconSL", salvo.ProjetoNome);
+        Assert.Equal("FSL", salvo.ProjetoRotulo);
+        Assert.Equal("Sprint 43", salvo.CicloNome);
+        Assert.Equal("Revisar com o time", salvo.Observacoes);
+        Assert.False(salvo.Registrado);
+        Assert.Null(salvo.DataRegistro);
+    }
+
+    [Fact]
+    public void SemProjeto_RotuloEhGeral()
+    {
+        var a = Nova("Daily");
+
+        var salvo = _repo.Obter(a.Id)!;
+
+        Assert.Null(salvo.ProjetoId);
+        Assert.Equal("Geral", salvo.ProjetoRotulo);
+    }
+
+    [Fact]
+    public void Atualizar_AlteraCampos()
+    {
+        var a = Nova("Daily");
+        a.Descricao = "Planning";
+        a.DuracaoSegundos = 7200;
+        a.Data = new DateOnly(2026, 10, 13);
+        a.Observacoes = "  ";
+
+        _repo.Atualizar(a);
+
+        var salvo = _repo.Obter(a.Id)!;
+        Assert.Equal("Planning", salvo.Descricao);
+        Assert.Equal(7200, salvo.DuracaoSegundos);
+        Assert.Equal(new DateOnly(2026, 10, 13), salvo.Data);
+        Assert.Null(salvo.Observacoes);
+    }
+
+    [Fact]
+    public void Excluir_VariasERestaurar_MantemOMesmoId()
+    {
+        var a1 = Nova("Daily");
+        var a2 = Nova("Planning");
+        var copia = _repo.Obter(a1.Id)!;
+
+        _repo.Excluir([a1.Id, a2.Id]);
+        Assert.Empty(_repo.Listar(new FiltroAtividades()));
+
+        _repo.Restaurar(copia);
+        var restaurada = _repo.Obter(a1.Id)!;
+        Assert.Equal("Daily", restaurada.Descricao);
+        Assert.Equal(copia.CriadoEm, restaurada.CriadoEm);
+    }
+
+    [Fact]
+    public void DefinirRegistrado_GravaELimpaDataRegistro()
+    {
+        var a = Nova("Daily");
+
+        _repo.DefinirRegistrado([a.Id], true);
+        var registrada = _repo.Obter(a.Id)!;
+        Assert.True(registrada.Registrado);
+        Assert.Equal(new DateTime(2026, 10, 12, 9, 30, 0), registrada.DataRegistro);
+
+        _repo.DefinirRegistrado([a.Id], false);
+        var pendente = _repo.Obter(a.Id)!;
+        Assert.False(pendente.Registrado);
+        Assert.Null(pendente.DataRegistro);
+    }
+
+    [Fact]
+    public void Listar_OrdenaDaMaisRecenteParaAMaisAntiga()
+    {
+        Nova("Antiga", data: new DateOnly(2026, 10, 1));
+        Nova("Nova", data: new DateOnly(2026, 10, 12));
+        Nova("Meio", data: new DateOnly(2026, 10, 5));
+
+        Assert.Equal(new[] { "Nova", "Meio", "Antiga" }, _repo.Listar(new FiltroAtividades()).Select(a => a.Descricao));
+    }
+
+    [Fact]
+    public void Filtro_PorCiclo()
+    {
+        Nova("Do ciclo atual");
+        Nova("Do ciclo anterior", ciclo: _cicloAnterior);
+
+        var resultado = _repo.Listar(new FiltroAtividades { CicloId = _cicloAtual });
+
+        Assert.Equal("Do ciclo atual", Assert.Single(resultado).Descricao);
+        Assert.Equal(2, _repo.Listar(new FiltroAtividades { CicloId = null }).Count);
+    }
+
+    [Fact]
+    public void Filtro_PorPeriodo_IncluiOsLimites()
+    {
+        Nova("Dia 9", data: new DateOnly(2026, 10, 9));
+        Nova("Dia 10", data: new DateOnly(2026, 10, 10));
+        Nova("Dia 11", data: new DateOnly(2026, 10, 11));
+        Nova("Dia 12", data: new DateOnly(2026, 10, 12));
+
+        var resultado = _repo.Listar(new FiltroAtividades
+        {
+            DataInicio = new DateOnly(2026, 10, 10),
+            DataFim = new DateOnly(2026, 10, 11),
+        });
+
+        Assert.Equal(new[] { "Dia 11", "Dia 10" }, resultado.Select(a => a.Descricao));
+    }
+
+    [Fact]
+    public void Filtro_PorTipos()
+    {
+        Nova("Daily");
+        Nova("FSL-1 – Tela", tipo: _implementacao, projeto: _fsl);
+
+        var resultado = _repo.Listar(new FiltroAtividades { TipoIds = [_implementacao] });
+
+        Assert.Equal("FSL-1 – Tela", Assert.Single(resultado).Descricao);
+    }
+
+    [Fact]
+    public void Filtro_PorProjeto_GeralEAmbos()
+    {
+        Nova("Daily");
+        Nova("FSL-1 – Tela", tipo: _implementacao, projeto: _fsl);
+        Nova("EG-7 – Relatório", tipo: _implementacao, projeto: _eg);
+
+        var soFsl = _repo.Listar(new FiltroAtividades { ProjetoIds = [_fsl] });
+        var soGeral = _repo.Listar(new FiltroAtividades { IncluirGeral = true });
+        var fslEGeral = _repo.Listar(new FiltroAtividades { ProjetoIds = [_fsl], IncluirGeral = true });
+
+        Assert.Equal("FSL-1 – Tela", Assert.Single(soFsl).Descricao);
+        Assert.Equal("Daily", Assert.Single(soGeral).Descricao);
+        Assert.Equal(2, fslEGeral.Count);
+        Assert.DoesNotContain(fslEGeral, a => a.ProjetoId == _eg);
+    }
+
+    [Fact]
+    public void Filtro_PorRegistrado()
+    {
+        var registrada = Nova("Registrada");
+        Nova("Pendente");
+        _repo.DefinirRegistrado([registrada.Id], true);
+
+        Assert.Equal("Registrada", Assert.Single(_repo.Listar(new FiltroAtividades { Registrado = true })).Descricao);
+        Assert.Equal("Pendente", Assert.Single(_repo.Listar(new FiltroAtividades { Registrado = false })).Descricao);
+    }
+
+    [Fact]
+    public void Filtro_PorTexto_BuscaNaDescricaoENasObservacoes_SemDiferenciarMaiusculas()
+    {
+        Nova("FSL-123 – Ajuste LOGIN", tipo: _implementacao, projeto: _fsl);
+        Nova("Daily", observacoes: "falamos sobre o login novo");
+        Nova("Planning");
+
+        var resultado = _repo.Listar(new FiltroAtividades { Texto = "login" });
+
+        Assert.Equal(2, resultado.Count);
+    }
+
+    [Fact]
+    public void Filtro_PorTexto_TrataCaracteresEspeciaisComoTextoLiteral()
+    {
+        Nova("Cobertura de 100% dos testes");
+        Nova("Cobertura de 1000 testes");
+
+        var resultado = _repo.Listar(new FiltroAtividades { Texto = "100%" });
+
+        Assert.Equal("Cobertura de 100% dos testes", Assert.Single(resultado).Descricao);
+    }
+
+    [Fact]
+    public void Filtro_Combinado()
+    {
+        var alvo = Nova("FSL-9 – Bug", tipo: _implementacao, projeto: _fsl, data: new DateOnly(2026, 10, 12));
+        Nova("FSL-8 – Bug antigo", tipo: _implementacao, projeto: _fsl, data: new DateOnly(2026, 9, 1));
+        var registrada = Nova("FSL-7 – Bug registrado", tipo: _implementacao, projeto: _fsl, data: new DateOnly(2026, 10, 12));
+        _repo.DefinirRegistrado([registrada.Id], true);
+
+        var resultado = _repo.Listar(new FiltroAtividades
+        {
+            CicloId = _cicloAtual,
+            ProjetoIds = [_fsl],
+            Registrado = false,
+            DataInicio = new DateOnly(2026, 10, 6),
+            DataFim = new DateOnly(2026, 10, 12),
+        });
+
+        Assert.Equal(alvo.Id, Assert.Single(resultado).Id);
+    }
+
+    [Fact]
+    public void ListarDescricoesRecentes_TrazAUltimaDeCadaDescricao()
+    {
+        Nova("Daily", data: new DateOnly(2026, 10, 9));
+        Nova("Planning", data: new DateOnly(2026, 10, 9));
+        var ultimaDaily = Nova("daily ", data: new DateOnly(2026, 10, 12));
+
+        var sugestoes = _repo.ListarDescricoesRecentes();
+
+        Assert.Equal(2, sugestoes.Count);
+        Assert.Equal(ultimaDaily.Id, sugestoes[0].Id);
+        Assert.Equal("daily", sugestoes[0].Descricao);
+    }
+}

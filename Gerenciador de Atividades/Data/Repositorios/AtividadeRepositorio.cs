@@ -1,0 +1,260 @@
+using System.Text;
+using Dapper;
+using Gerenciador_de_Atividades.Models;
+
+namespace Gerenciador_de_Atividades.Data.Repositorios;
+
+public interface IAtividadeRepositorio
+{
+    /// <summary>Atividades que atendem ao filtro, da mais recente para a mais antiga.</summary>
+    List<AtividadeDetalhe> Listar(FiltroAtividades filtro);
+
+    AtividadeDetalhe? Obter(int id);
+
+    int Inserir(Atividade atividade);
+
+    /// <summary>Reinsere uma atividade mantendo o mesmo Id (usado para desfazer exclusões).</summary>
+    void Restaurar(Atividade atividade);
+
+    void Atualizar(Atividade atividade);
+
+    void Excluir(IEnumerable<int> ids);
+
+    /// <summary>Soma segundos ao tempo da atividade (usado pelo cronômetro).</summary>
+    void AdicionarTempo(int id, int segundos);
+
+    /// <summary>Marca/desmarca como registradas; grava ou limpa a DataRegistro.</summary>
+    void DefinirRegistrado(IEnumerable<int> ids, bool registrado);
+
+    /// <summary>Data mais recente com atividades antes de <paramref name="antesDe"/> (exclusive), ou nulo.</summary>
+    DateOnly? UltimaDataComAtividades(DateOnly antesDe);
+
+    /// <summary>Última atividade de cada descrição distinta (para o autocompletar), da mais recente para a mais antiga.</summary>
+    List<Atividade> ListarDescricoesRecentes(int limite = 200);
+}
+
+public class AtividadeRepositorio(IBanco banco, TimeProvider relogio) : RepositorioBase(banco, relogio), IAtividadeRepositorio
+{
+    private const string Colunas =
+        "Id, Data, TipoId, ProjetoId, Descricao, DuracaoSegundos, CicloId, Registrado, DataRegistro, Observacoes, CriadoEm, AlteradoEm";
+
+    private const string SelectDetalhe = """
+        SELECT a.Id, a.Data, a.TipoId, a.ProjetoId, a.Descricao, a.DuracaoSegundos, a.CicloId,
+               a.Registrado, a.DataRegistro, a.Observacoes, a.CriadoEm, a.AlteradoEm,
+               t.Nome  AS TipoNome,    t.Cor   AS TipoCor,
+               p.Nome  AS ProjetoNome, p.Sigla AS ProjetoSigla, p.Cor AS ProjetoCor,
+               c.Nome  AS CicloNome
+          FROM Atividade a
+          JOIN TipoAtividade t ON t.Id = a.TipoId
+          LEFT JOIN Projeto p  ON p.Id = a.ProjetoId
+          JOIN Ciclo c         ON c.Id = a.CicloId
+        """;
+
+    public List<AtividadeDetalhe> Listar(FiltroAtividades filtro)
+    {
+        var sql = new StringBuilder(SelectDetalhe).AppendLine(" WHERE 1 = 1");
+        var parametros = new DynamicParameters();
+
+        if (filtro.CicloId is int cicloId)
+        {
+            sql.AppendLine(" AND a.CicloId = @CicloId");
+            parametros.Add("CicloId", cicloId);
+        }
+
+        if (filtro.DataInicio is DateOnly inicio)
+        {
+            sql.AppendLine(" AND a.Data >= @DataInicio");
+            parametros.Add("DataInicio", FormatoBanco.Data(inicio));
+        }
+
+        if (filtro.DataFim is DateOnly fim)
+        {
+            sql.AppendLine(" AND a.Data <= @DataFim");
+            parametros.Add("DataFim", FormatoBanco.Data(fim));
+        }
+
+        if (filtro.TipoIds is { Count: > 0 } tipos)
+        {
+            sql.AppendLine(" AND a.TipoId IN @TipoIds");
+            parametros.Add("TipoIds", tipos.ToArray());
+        }
+
+        if (filtro.FiltraProjeto)
+        {
+            var condicoes = new List<string>();
+            if (filtro.ProjetoIds is { Count: > 0 } projetos)
+            {
+                condicoes.Add("a.ProjetoId IN @ProjetoIds");
+                parametros.Add("ProjetoIds", projetos.ToArray());
+            }
+
+            if (filtro.IncluirGeral)
+            {
+                condicoes.Add("a.ProjetoId IS NULL");
+            }
+
+            sql.Append(" AND (").Append(string.Join(" OR ", condicoes)).AppendLine(")");
+        }
+
+        if (filtro.Registrado is bool registrado)
+        {
+            sql.AppendLine(" AND a.Registrado = @Registrado");
+            parametros.Add("Registrado", registrado ? 1 : 0);
+        }
+
+        if (!string.IsNullOrWhiteSpace(filtro.Texto))
+        {
+            sql.AppendLine(" AND (a.Descricao LIKE @Texto ESCAPE '\\' OR IFNULL(a.Observacoes, '') LIKE @Texto ESCAPE '\\')");
+            parametros.Add("Texto", $"%{EscaparLike(filtro.Texto.Trim())}%");
+        }
+
+        sql.AppendLine(" ORDER BY a.Data DESC, a.Id DESC");
+
+        using var conexao = AbrirConexao();
+        return conexao.Query<AtividadeDetalhe>(sql.ToString(), parametros).ToList();
+    }
+
+    public AtividadeDetalhe? Obter(int id)
+    {
+        using var conexao = AbrirConexao();
+        return conexao.QuerySingleOrDefault<AtividadeDetalhe>($"{SelectDetalhe} WHERE a.Id = @id", new { id });
+    }
+
+    public int Inserir(Atividade atividade)
+    {
+        var agora = AgoraTexto();
+
+        using var conexao = AbrirConexao();
+        var id = conexao.ExecuteScalar<long>(
+            """
+            INSERT INTO Atividade (Data, TipoId, ProjetoId, Descricao, DuracaoSegundos, CicloId,
+                                   Registrado, DataRegistro, Observacoes, CriadoEm, AlteradoEm)
+            VALUES (@Data, @TipoId, @ProjetoId, @Descricao, @DuracaoSegundos, @CicloId,
+                    @Registrado, @DataRegistro, @Observacoes, @CriadoEm, @AlteradoEm);
+            SELECT last_insert_rowid();
+            """,
+            Parametros(atividade, criadoEm: agora, alteradoEm: agora));
+
+        atividade.Id = (int)id;
+        return atividade.Id;
+    }
+
+    public void Restaurar(Atividade atividade)
+    {
+        using var conexao = AbrirConexao();
+        conexao.Execute(
+            $"""
+            INSERT INTO Atividade ({Colunas})
+            VALUES (@Id, @Data, @TipoId, @ProjetoId, @Descricao, @DuracaoSegundos, @CicloId,
+                    @Registrado, @DataRegistro, @Observacoes, @CriadoEm, @AlteradoEm)
+            """,
+            Parametros(
+                atividade,
+                criadoEm: FormatoBanco.DataHora(atividade.CriadoEm),
+                alteradoEm: FormatoBanco.DataHora(atividade.AlteradoEm)));
+    }
+
+    public void Atualizar(Atividade atividade)
+    {
+        using var conexao = AbrirConexao();
+        conexao.Execute(
+            """
+            UPDATE Atividade
+               SET Data = @Data, TipoId = @TipoId, ProjetoId = @ProjetoId, Descricao = @Descricao,
+                   DuracaoSegundos = @DuracaoSegundos, CicloId = @CicloId, Registrado = @Registrado,
+                   DataRegistro = @DataRegistro, Observacoes = @Observacoes, AlteradoEm = @AlteradoEm
+             WHERE Id = @Id
+            """,
+            Parametros(atividade, criadoEm: null, alteradoEm: AgoraTexto()));
+    }
+
+    public void Excluir(IEnumerable<int> ids)
+    {
+        var lista = ids.ToArray();
+        if (lista.Length == 0)
+        {
+            return;
+        }
+
+        using var conexao = AbrirConexao();
+        conexao.Execute("DELETE FROM Atividade WHERE Id IN @lista", new { lista });
+    }
+
+    public void AdicionarTempo(int id, int segundos)
+    {
+        if (segundos <= 0)
+        {
+            return;
+        }
+
+        using var conexao = AbrirConexao();
+        conexao.Execute(
+            "UPDATE Atividade SET DuracaoSegundos = DuracaoSegundos + @segundos, AlteradoEm = @agora WHERE Id = @id",
+            new { id, segundos, agora = AgoraTexto() });
+    }
+
+    public void DefinirRegistrado(IEnumerable<int> ids, bool registrado)
+    {
+        var lista = ids.ToArray();
+        if (lista.Length == 0)
+        {
+            return;
+        }
+
+        var agora = AgoraTexto();
+
+        using var conexao = AbrirConexao();
+        conexao.Execute(
+            """
+            UPDATE Atividade
+               SET Registrado = @Registrado,
+                   DataRegistro = CASE WHEN @Registrado = 1 THEN IFNULL(DataRegistro, @Agora) ELSE NULL END,
+                   AlteradoEm = @Agora
+             WHERE Id IN @lista
+            """,
+            new { Registrado = registrado ? 1 : 0, Agora = agora, lista });
+    }
+
+    public DateOnly? UltimaDataComAtividades(DateOnly antesDe)
+    {
+        using var conexao = AbrirConexao();
+        var texto = conexao.ExecuteScalar<string?>(
+            "SELECT MAX(Data) FROM Atividade WHERE Data < @antesDe",
+            new { antesDe = FormatoBanco.Data(antesDe) });
+
+        return texto is null ? null : DateOnly.ParseExact(texto, FormatoBanco.FormatoData, CultureInfo.InvariantCulture);
+    }
+
+    public List<Atividade> ListarDescricoesRecentes(int limite = 200)
+    {
+        using var conexao = AbrirConexao();
+        return conexao.Query<Atividade>(
+            $"""
+            SELECT {Colunas}
+              FROM Atividade
+             WHERE Id IN (SELECT MAX(Id) FROM Atividade GROUP BY TRIM(Descricao) COLLATE NOCASE)
+             ORDER BY Id DESC
+             LIMIT @limite
+            """,
+            new { limite }).ToList();
+    }
+
+    private static object Parametros(Atividade a, string? criadoEm, string? alteradoEm) => new
+    {
+        a.Id,
+        Data = FormatoBanco.Data(a.Data),
+        a.TipoId,
+        a.ProjetoId,
+        Descricao = a.Descricao.Trim(),
+        a.DuracaoSegundos,
+        a.CicloId,
+        Registrado = a.Registrado ? 1 : 0,
+        DataRegistro = FormatoBanco.DataHora(a.DataRegistro),
+        Observacoes = string.IsNullOrWhiteSpace(a.Observacoes) ? null : a.Observacoes,
+        CriadoEm = criadoEm,
+        AlteradoEm = alteradoEm,
+    };
+
+    private static string EscaparLike(string texto) =>
+        texto.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
+}

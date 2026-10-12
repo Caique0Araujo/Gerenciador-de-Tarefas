@@ -1,0 +1,80 @@
+using Gerenciador_de_Atividades.Data.Repositorios;
+using Gerenciador_de_Atividades.Models;
+
+namespace Gerenciador_de_Atividades.Services;
+
+/// <summary>Preferências do usuário, com tipos e valores padrão (gravadas na tabela Configuracao).</summary>
+public interface IConfiguracaoService
+{
+    TemaApp Tema { get; set; }
+
+    IReadOnlySet<DayOfWeek> DiasUteis { get; set; }
+
+    /// <summary>Expressão regular do código do card no início da descrição.</summary>
+    string PadraoCodigoCard { get; set; }
+
+    bool ResumoIncluirTempos { get; set; }
+
+    bool ResumoIncluirHoje { get; set; }
+}
+
+public class ConfiguracaoService(IConfiguracaoRepositorio repositorio) : IConfiguracaoService
+{
+    public TemaApp Tema
+    {
+        get => Enum.TryParse<TemaApp>(repositorio.Obter(ChavesConfiguracao.Tema), out var tema) ? tema : TemaApp.Sistema;
+        set => repositorio.Definir(ChavesConfiguracao.Tema, value.ToString());
+    }
+
+    public IReadOnlySet<DayOfWeek> DiasUteis
+    {
+        get => ResumoDailyService.LerDiasUteis(repositorio.Obter(ChavesConfiguracao.DiasUteis));
+        set
+        {
+            if (value.Count == 0)
+            {
+                throw new InvalidOperationException("Escolha pelo menos um dia útil.");
+            }
+
+            repositorio.Definir(
+                ChavesConfiguracao.DiasUteis,
+                string.Join(',', value.Select(d => (int)d).Order()));
+        }
+    }
+
+    public string PadraoCodigoCard
+    {
+        get => repositorio.Obter(ChavesConfiguracao.PadraoCodigoCard) is { Length: > 0 } padrao
+            ? padrao
+            : AgrupamentoService.PadraoCodigoPadrao;
+        set
+        {
+            var erro = AgrupamentoService.ValidarPadrao(value);
+            if (erro is not null)
+            {
+                throw new InvalidOperationException(erro);
+            }
+
+            repositorio.Definir(ChavesConfiguracao.PadraoCodigoCard, value.Trim());
+        }
+    }
+
+    public bool ResumoIncluirTempos
+    {
+        get => LerBool(ChavesConfiguracao.ResumoIncluirTempos, padrao: true);
+        set => repositorio.Definir(ChavesConfiguracao.ResumoIncluirTempos, value ? "1" : "0");
+    }
+
+    public bool ResumoIncluirHoje
+    {
+        get => LerBool(ChavesConfiguracao.ResumoIncluirHoje, padrao: true);
+        set => repositorio.Definir(ChavesConfiguracao.ResumoIncluirHoje, value ? "1" : "0");
+    }
+
+    private bool LerBool(string chave, bool padrao) => repositorio.Obter(chave) switch
+    {
+        "1" => true,
+        "0" => false,
+        _ => padrao,
+    };
+}

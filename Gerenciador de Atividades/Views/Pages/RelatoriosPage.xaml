@@ -1,0 +1,303 @@
+<Page
+    x:Class="Gerenciador_de_Atividades.Views.Pages.RelatoriosPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controles="clr-namespace:Gerenciador_de_Atividades.Views.Controles"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:Gerenciador_de_Atividades.Views.Pages"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:servicos="clr-namespace:Gerenciador_de_Atividades.Services"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:vm="clr-namespace:Gerenciador_de_Atividades.ViewModels.Pages"
+    Title="Relatórios"
+    d:DataContext="{d:DesignInstance local:RelatoriosPage, IsDesignTimeCreatable=False}"
+    d:DesignHeight="700"
+    d:DesignWidth="1100"
+    ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
+    ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    ScrollViewer.CanContentScroll="False"
+    mc:Ignorable="d">
+
+    <Page.Resources>
+        <!--  Cartão de indicador (número grande + legenda)  -->
+        <Style x:Key="CartaoIndicador" BasedOn="{StaticResource Cartao}" TargetType="Border">
+            <Setter Property="Margin" Value="0,0,12,0" />
+            <Setter Property="Padding" Value="16,12" />
+        </Style>
+        <Style x:Key="ValorIndicador" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="22" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontFamily" Value="Segoe UI Variable Display, Segoe UI" />
+        </Style>
+
+        <!--  Linha de projeto/tipo com barra proporcional  -->
+        <DataTemplate x:Key="LinhaCategoria" DataType="{x:Type vm:LinhaCategoriaViewModel}">
+            <Border Cursor="Hand" Style="{StaticResource LinhaLista}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="200" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="90" />
+                        <ColumnDefinition Width="60" />
+                        <ColumnDefinition Width="110" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border HorizontalAlignment="Left">
+                        <Border.Style>
+                            <Style BasedOn="{StaticResource Etiqueta}" TargetType="Border">
+                                <Setter Property="Background" Value="{Binding Linha.Cor}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding TemCor}" Value="False">
+                                        <Setter Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding Linha.Rotulo}">
+                            <TextBlock.Style>
+                                <Style BasedOn="{StaticResource TextoEtiqueta}" TargetType="TextBlock">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding TemCor}" Value="False">
+                                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Border>
+
+                    <TextBlock
+                        Grid.Column="1"
+                        Margin="0,0,12,0"
+                        Style="{StaticResource CelulaTexto}"
+                        Text="{Binding Linha.Nome}" />
+
+                    <!--  Barra  -->
+                    <Grid Grid.Column="2" Height="10" Margin="0,0,16,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="{Binding PesoBarra}" />
+                            <ColumnDefinition Width="{Binding PesoRestante}" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.ColumnSpan="2" Background="{DynamicResource SubtleFillColorSecondaryBrush}" CornerRadius="5" />
+                        <Border CornerRadius="5">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="Background" Value="{Binding Linha.Cor}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding TemCor}" Value="False">
+                                            <Setter Property="Background" Value="{DynamicResource TextFillColorTertiaryBrush}" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                        </Border>
+                    </Grid>
+
+                    <TextBlock
+                        Grid.Column="3"
+                        Style="{StaticResource CelulaNumero}"
+                        Text="{Binding Linha.TotalFormatado}" />
+                    <TextBlock
+                        Grid.Column="4"
+                        Style="{StaticResource CelulaNumero}"
+                        Text="{Binding Linha.PercentualFormatado}" />
+                    <TextBlock
+                        Grid.Column="5"
+                        Margin="8,0,0,0"
+                        Style="{StaticResource TextoSecundario}"
+                        VerticalAlignment="Center">
+                        <Run Text="{Binding Linha.Quantidade, Mode=OneWay}" />
+                        <Run Text="lançamentos" />
+                    </TextBlock>
+                    <ui:SymbolIcon
+                        Grid.Column="6"
+                        VerticalAlignment="Center"
+                        Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                        Symbol="ChevronRight24" />
+                </Grid>
+            </Border>
+        </DataTemplate>
+    </Page.Resources>
+
+    <Grid Margin="0,0,0,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!--  Filtros + copiar  -->
+        <Grid Margin="0,0,0,4">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <controles:BarraFiltros DataContext="{Binding ViewModel.Filtros, Mode=OneTime}" />
+            <ui:Button
+                Grid.Column="1"
+                Margin="8,0,0,8"
+                VerticalAlignment="Top"
+                Command="{Binding ViewModel.CopiarTabelaCommand, Mode=OneTime}"
+                Content="Copiar tabela"
+                Icon="{ui:SymbolIcon Copy24}"
+                ToolTip="Copia a aba atual para colar no Excel" />
+        </Grid>
+
+        <!--  Indicadores  -->
+        <UniformGrid
+            Grid.Row="1"
+            Margin="0,4,-12,12"
+            Columns="5">
+            <Border Style="{StaticResource CartaoIndicador}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TextoSecundario}" Text="Tempo total" />
+                    <TextBlock Style="{StaticResource ValorIndicador}" Text="{Binding ViewModel.TotalTexto}" />
+                    <TextBlock Style="{StaticResource TextoSecundario}" Text="{Binding ViewModel.TotalMinutosTexto}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource CartaoIndicador}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TextoSecundario}" Text="Lançamentos" />
+                    <TextBlock Style="{StaticResource ValorIndicador}" Text="{Binding ViewModel.QuantidadeTexto}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource CartaoIndicador}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TextoSecundario}" Text="Não registrado" />
+                    <TextBlock Style="{StaticResource ValorIndicador}" Text="{Binding ViewModel.PendenteTexto}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource CartaoIndicador}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TextoSecundario}" Text="Dias com lançamento" />
+                    <TextBlock Style="{StaticResource ValorIndicador}" Text="{Binding ViewModel.DiasTexto}" />
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource CartaoIndicador}">
+                <StackPanel>
+                    <TextBlock Style="{StaticResource TextoSecundario}" Text="Média por dia" />
+                    <TextBlock Style="{StaticResource ValorIndicador}" Text="{Binding ViewModel.MediaTexto}" />
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
+        <!--  Abas  -->
+        <TabControl Grid.Row="2" SelectedIndex="{Binding ViewModel.AbaSelecionada}">
+            <TabItem Header="Por atividade">
+                <ui:DataGrid
+                    x:Name="GradeAtividades"
+                    Margin="0,8,0,0"
+                    AutoGenerateColumns="False"
+                    CanUserAddRows="False"
+                    CanUserDeleteRows="False"
+                    CellStyle="{StaticResource CelulaGrade}"
+                    GridLinesVisibility="None"
+                    HeadersVisibility="Column"
+                    IsReadOnly="True"
+                    ItemsSource="{Binding ViewModel.PorAtividade}"
+                    MouseDoubleClick="AoClicarDuasVezesNaAtividade"
+                    RowHeight="38"
+                    SelectionMode="Single"
+                    ToolTip="Duplo clique para ver as atividades">
+                    <ui:DataGrid.Columns>
+                        <DataGridTemplateColumn
+                            Width="*"
+                            MinWidth="220"
+                            Header="Atividade"
+                            SortMemberPath="Rotulo">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate DataType="{x:Type servicos:LinhaRelatorioAtividade}">
+                                    <TextBlock
+                                        Style="{StaticResource CelulaTexto}"
+                                        Text="{Binding Rotulo}"
+                                        ToolTip="{Binding Rotulo}" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn
+                            Width="105"
+                            Binding="{Binding ProjetoRotulo}"
+                            ElementStyle="{StaticResource CelulaTexto}"
+                            Header="Projeto" />
+                        <DataGridTextColumn
+                            Width="140"
+                            Binding="{Binding TipoNome}"
+                            ElementStyle="{StaticResource CelulaTexto}"
+                            Header="Tipo" />
+                        <DataGridTextColumn
+                            Width="130"
+                            Binding="{Binding Quantidade}"
+                            ElementStyle="{StaticResource CelulaNumero}"
+                            Header="Lançamentos"
+                            HeaderStyle="{StaticResource CabecalhoDireita}" />
+                        <DataGridTextColumn
+                            Width="130"
+                            Binding="{Binding TotalFormatado}"
+                            ElementStyle="{StaticResource CelulaNumero}"
+                            Header="Tempo total"
+                            HeaderStyle="{StaticResource CabecalhoDireita}"
+                            SortMemberPath="TotalSegundos" />
+                        <DataGridTextColumn
+                            Width="110"
+                            Binding="{Binding TotalMinutos}"
+                            ElementStyle="{StaticResource CelulaNumero}"
+                            Header="Minutos"
+                            HeaderStyle="{StaticResource CabecalhoDireita}" />
+                        <DataGridTextColumn
+                            Width="150"
+                            Binding="{Binding PendenteFormatado}"
+                            ElementStyle="{StaticResource CelulaNumero}"
+                            Header="Não registrado"
+                            HeaderStyle="{StaticResource CabecalhoDireita}"
+                            SortMemberPath="PendenteSegundos" />
+                        <DataGridTextColumn
+                            Width="130"
+                            Binding="{Binding Periodo}"
+                            ElementStyle="{StaticResource CelulaTexto}"
+                            Header="Período"
+                            SortMemberPath="UltimoDia" />
+                    </ui:DataGrid.Columns>
+                </ui:DataGrid>
+            </TabItem>
+
+            <TabItem Header="Por projeto">
+                <ScrollViewer Margin="0,8,0,0" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl
+                        ItemTemplate="{StaticResource LinhaCategoria}"
+                        ItemsSource="{Binding ViewModel.PorProjeto}"
+                        MouseDoubleClick="AoClicarDuasVezesNoProjeto"
+                        ToolTip="Duplo clique para ver as atividades" />
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="Por tipo">
+                <ScrollViewer Margin="0,8,0,0" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl
+                        ItemTemplate="{StaticResource LinhaCategoria}"
+                        ItemsSource="{Binding ViewModel.PorTipo}"
+                        MouseDoubleClick="AoClicarDuasVezesNoTipo"
+                        ToolTip="Duplo clique para ver as atividades" />
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <!--  Estado vazio  -->
+        <StackPanel
+            Grid.Row="2"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            IsHitTestVisible="False"
+            Visibility="{Binding ViewModel.SemDados, Converter={StaticResource BoolParaVisibilidade}}">
+            <ui:SymbolIcon
+                HorizontalAlignment="Center"
+                FontSize="48"
+                Foreground="{DynamicResource TextFillColorTertiaryBrush}"
+                Symbol="ChartMultiple24" />
+            <TextBlock Style="{StaticResource TextoTituloEstadoVazio}" Text="Nada para mostrar" />
+            <TextBlock Style="{StaticResource TextoDescricaoEstadoVazio}" Text="Não há atividades com esses filtros." />
+        </StackPanel>
+    </Grid>
+</Page>

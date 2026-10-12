@@ -1,0 +1,119 @@
+<Page
+    x:Class="Gerenciador_de_Atividades.Views.Pages.CiclosPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:Gerenciador_de_Atividades.Views.Pages"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="clr-namespace:Gerenciador_de_Atividades.Models"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    Title="Ciclos"
+    d:DataContext="{d:DesignInstance local:CiclosPage, IsDesignTimeCreatable=False}"
+    d:DesignHeight="600"
+    d:DesignWidth="900"
+    ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
+    ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    mc:Ignorable="d">
+
+    <StackPanel Margin="{StaticResource MargemPagina}">
+        <Grid Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock
+                Margin="0,0,24,0"
+                VerticalAlignment="Center"
+                Style="{StaticResource TextoSecundario}"
+                Text="O ciclo atual recebe as novas atividades e é o filtro padrão da listagem. Ciclos não têm datas: inicie o próximo quando quiser." />
+            <ui:Button
+                Grid.Column="1"
+                Appearance="Primary"
+                Command="{Binding ViewModel.IniciarNovoCommand, Mode=OneTime}"
+                Content="Iniciar novo ciclo"
+                Icon="{ui:SymbolIcon Add24}" />
+        </Grid>
+
+        <ItemsControl ItemsSource="{Binding ViewModel.Ciclos, Mode=OneTime}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type models:CicloResumo}">
+                    <Border Style="{StaticResource LinhaLista}">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel VerticalAlignment="Center" Orientation="Horizontal">
+                                <ui:SymbolIcon
+                                    Margin="0,0,10,0"
+                                    VerticalAlignment="Center"
+                                    Symbol="ArrowRepeatAll24" />
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    FontWeight="SemiBold"
+                                    Text="{Binding Nome}" />
+                                <Border
+                                    Background="{DynamicResource SystemFillColorSuccessBrush}"
+                                    Style="{StaticResource Etiqueta}"
+                                    Margin="10,0,0,0"
+                                    Visibility="{Binding Atual, Converter={StaticResource BoolParaVisibilidade}}">
+                                    <TextBlock Style="{StaticResource TextoEtiqueta}" Text="Atual" />
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel
+                                Grid.Column="1"
+                                Margin="0,0,16,0"
+                                VerticalAlignment="Center"
+                                Orientation="Horizontal">
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource TextoSecundario}"
+                                    Text="{Binding DescricaoQuantidade}" />
+                                <TextBlock
+                                    Margin="8,0"
+                                    VerticalAlignment="Center"
+                                    Style="{StaticResource TextoSecundario}"
+                                    Text="·" />
+                                <TextBlock
+                                    MinWidth="70"
+                                    VerticalAlignment="Center"
+                                    FontFamily="Consolas"
+                                    Style="{StaticResource TextoSecundario}"
+                                    Text="{Binding TotalFormatado}" />
+                            </StackPanel>
+
+                            <StackPanel
+                                Grid.Column="2"
+                                VerticalAlignment="Center"
+                                Orientation="Horizontal">
+                                <ui:Button
+                                    Appearance="Transparent"
+                                    Command="{Binding DataContext.ViewModel.DefinirAtualCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                    CommandParameter="{Binding}"
+                                    Icon="{ui:SymbolIcon CheckmarkCircle24}"
+                                    ToolTip="Definir como ciclo atual"
+                                    Visibility="{Binding Atual, Converter={StaticResource BoolInvertidoParaVisibilidade}}" />
+                                <ui:Button
+                                    Appearance="Transparent"
+                                    Command="{Binding DataContext.ViewModel.RenomearCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                    CommandParameter="{Binding}"
+                                    Icon="{ui:SymbolIcon Rename24}"
+                                    ToolTip="Renomear" />
+                                <ui:Button
+                                    Appearance="Transparent"
+                                    Command="{Binding DataContext.ViewModel.ExcluirCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                    CommandParameter="{Binding}"
+                                    Icon="{ui:SymbolIcon Delete24}"
+                                    ToolTip="Excluir" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </StackPanel>
+</Page>

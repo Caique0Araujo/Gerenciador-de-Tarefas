@@ -1,0 +1,207 @@
+<Page
+    x:Class="Gerenciador_de_Atividades.Views.Pages.ConfiguracoesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:Gerenciador_de_Atividades.Views.Pages"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:vm="clr-namespace:Gerenciador_de_Atividades.ViewModels.Pages"
+    Title="Configurações"
+    d:DataContext="{d:DesignInstance local:ConfiguracoesPage, IsDesignTimeCreatable=False}"
+    d:DesignHeight="800"
+    d:DesignWidth="900"
+    ui:Design.Background="{DynamicResource ApplicationBackgroundBrush}"
+    ui:Design.Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    Foreground="{DynamicResource TextFillColorPrimaryBrush}"
+    mc:Ignorable="d">
+
+    <Page.Resources>
+        <!--  Cabeçalho de cada cartão: ícone + título + descrição  -->
+        <Style x:Key="IconeCartao" TargetType="ui:SymbolIcon">
+            <Setter Property="Margin" Value="0,2,16,0" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="FontSize" Value="24" />
+        </Style>
+    </Page.Resources>
+
+    <StackPanel MaxWidth="900" Margin="{StaticResource MargemPagina}" HorizontalAlignment="Stretch">
+
+        <TextBlock
+            Margin="0,0,0,8"
+            Style="{StaticResource TextoTituloSecao}"
+            Text="Aparência" />
+        <Border Margin="{StaticResource EspacoEntreCartoes}" Style="{StaticResource Cartao}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ui:SymbolIcon Style="{StaticResource IconeCartao}" Symbol="DarkTheme24" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock FontWeight="SemiBold" Text="Tema" />
+                    <TextBlock Style="{StaticResource TextoSecundario}" Text="Claro, escuro ou acompanhar o tema do Windows. A escolha fica salva." />
+                </StackPanel>
+                <ComboBox
+                    Grid.Column="2"
+                    MinWidth="240"
+                    VerticalAlignment="Center"
+                    ItemsSource="{Binding ViewModel.OpcoesTema, Mode=OneTime}"
+                    SelectedIndex="{Binding ViewModel.IndiceTema, Mode=TwoWay}" />
+            </Grid>
+        </Border>
+
+        <TextBlock
+            Margin="0,16,0,8"
+            Style="{StaticResource TextoTituloSecao}"
+            Text="Resumo da daily" />
+        <Border Margin="{StaticResource EspacoEntreCartoes}" Style="{StaticResource Cartao}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <ui:SymbolIcon Style="{StaticResource IconeCartao}" Symbol="CalendarLtr24" />
+                <StackPanel Grid.Column="1">
+                    <TextBlock FontWeight="SemiBold" Text="Dias úteis" />
+                    <TextBlock Style="{StaticResource TextoSecundario}" Text="A daily resume o dia útil anterior. Ex.: sem a sexta marcada, a daily de segunda resume a quinta." />
+                    <ItemsControl Margin="0,10,0,0" ItemsSource="{Binding ViewModel.DiasSemana, Mode=OneTime}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:OpcaoDiaUtil}">
+                                <ToggleButton
+                                    MinWidth="56"
+                                    Margin="0,0,6,6"
+                                    Content="{Binding Nome}"
+                                    IsChecked="{Binding Marcado}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Grid>
+        </Border>
+        <Border Margin="{StaticResource EspacoEntreCartoes}" Style="{StaticResource Cartao}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <ui:SymbolIcon Style="{StaticResource IconeCartao}" Symbol="ChatMultiple24" />
+                <StackPanel Grid.Column="1">
+                    <TextBlock FontWeight="SemiBold" Text="Ao abrir o resumo" />
+                    <TextBlock Style="{StaticResource TextoSecundario}" Text="Opções que já vêm marcadas no diálogo da daily (Ctrl+Shift+D)." />
+                    <CheckBox
+                        Margin="0,10,0,0"
+                        Content="Incluir os tempos de cada item"
+                        IsChecked="{Binding ViewModel.ResumoIncluirTempos}" />
+                    <CheckBox
+                        Margin="0,4,0,0"
+                        Content="Incluir a seção &quot;Hoje&quot;"
+                        IsChecked="{Binding ViewModel.ResumoIncluirHoje}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <TextBlock
+            Margin="0,16,0,8"
+            Style="{StaticResource TextoTituloSecao}"
+            Text="Agrupamento" />
+        <Border Margin="{StaticResource EspacoEntreCartoes}" Style="{StaticResource Cartao}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <ui:SymbolIcon Style="{StaticResource IconeCartao}" Symbol="TagMultiple24" />
+                <StackPanel Grid.Column="1">
+                    <TextBlock FontWeight="SemiBold" Text="Padrão do código do card" />
+                    <TextBlock Style="{StaticResource TextoSecundario}" Text="Expressão regular procurada no início da descrição. Atividades com o mesmo código são somadas juntas nos relatórios e na daily." />
+
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ui:TextBox FontFamily="Consolas" Text="{Binding ViewModel.PadraoCodigo, UpdateSourceTrigger=PropertyChanged}" />
+                        <ui:Button
+                            Grid.Column="1"
+                            Margin="8,0,0,0"
+                            Appearance="Primary"
+                            Command="{Binding ViewModel.SalvarPadraoCommand, Mode=OneTime}"
+                            Content="Salvar" />
+                        <ui:Button
+                            Grid.Column="2"
+                            Margin="8,0,0,0"
+                            Command="{Binding ViewModel.RestaurarPadraoCommand, Mode=OneTime}"
+                            Content="Restaurar padrão" />
+                    </Grid>
+                    <TextBlock
+                        Style="{StaticResource TextoErro}"
+                        Text="{Binding ViewModel.ErroPadrao}"
+                        Visibility="{Binding ViewModel.ErroPadrao, Converter={StaticResource TextoParaVisibilidade}}" />
+
+                    <TextBlock Style="{StaticResource RotuloCampo}" Text="Testar com uma descrição" />
+                    <ui:TextBox Text="{Binding ViewModel.TextoTestePadrao, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Style="{StaticResource TextoAjuda}" Text="{Binding ViewModel.ResultadoTestePadrao}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <TextBlock
+            Margin="0,16,0,8"
+            Style="{StaticResource TextoTituloSecao}"
+            Text="Dados" />
+        <Border Margin="{StaticResource EspacoEntreCartoes}" Style="{StaticResource Cartao}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ui:SymbolIcon Style="{StaticResource IconeCartao}" Symbol="Folder24" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock FontWeight="SemiBold" Text="Banco de dados" />
+                    <TextBlock
+                        Style="{StaticResource TextoSecundario}"
+                        Text="{Binding ViewModel.CaminhoBanco, Mode=OneTime}"
+                        TextTrimming="CharacterEllipsis"
+                        ToolTip="{Binding ViewModel.CaminhoBanco, Mode=OneTime}" />
+                </StackPanel>
+                <ui:Button
+                    Grid.Column="2"
+                    Margin="12,0,0,0"
+                    VerticalAlignment="Center"
+                    Command="{Binding ViewModel.AbrirPastaDadosCommand, Mode=OneTime}"
+                    Content="Abrir pasta"
+                    Icon="{ui:SymbolIcon FolderOpen24}" />
+            </Grid>
+        </Border>
+
+        <TextBlock
+            Margin="0,16,0,8"
+            Style="{StaticResource TextoTituloSecao}"
+            Text="Sobre" />
+        <Border Style="{StaticResource Cartao}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <ui:SymbolIcon Style="{StaticResource IconeCartao}" Symbol="Info24" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock FontWeight="SemiBold">
+                        <Run Text="Gerenciador de Atividades · versão" />
+                        <Run Text="{Binding ViewModel.Versao, Mode=OneTime}" />
+                    </TextBlock>
+                    <TextBlock Style="{StaticResource TextoSecundario}" Text="Pressione F1 a qualquer momento para ver os atalhos de teclado." />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </StackPanel>
+</Page>

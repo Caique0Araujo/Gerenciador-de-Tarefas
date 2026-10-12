@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Gerenciador de Atividades/Gerenciador de Atividades.csproj" />
+  <Project Path="Gerenciador de Atividades.Testes/Gerenciador de Atividades.Testes.csproj" />
+</Solution>

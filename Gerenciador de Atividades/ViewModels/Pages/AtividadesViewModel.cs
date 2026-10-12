@@ -1,0 +1,679 @@
+using System.ComponentModel;
+using System.Windows.Data;
+using CommunityToolkit.Mvvm.Messaging;
+using Gerenciador_de_Atividades.Data.Repositorios;
+using Gerenciador_de_Atividades.Helpers;
+using Gerenciador_de_Atividades.Models;
+using Gerenciador_de_Atividades.Services;
+
+namespace Gerenciador_de_Atividades.ViewModels.Pages;
+
+/// <summary>
+/// Página principal: grade de atividades agrupada por dia, filtros, totalizadores e painel de criar/editar.
+/// </summary>
+public partial class AtividadesViewModel : ViewModelBase
+{
+    private readonly IAtividadeRepositorio _atividades;
+    private readonly IAtividadeService _servico;
+    private readonly ITipoRepositorio _tipos;
+    private readonly IProjetoRepositorio _projetos;
+    private readonly ICicloService _ciclos;
+    private readonly INotificacaoService _notificacao;
+    private readonly IDialogoService _dialogos;
+    private readonly IMessenger _mensageiro;
+    private readonly IAgrupamentoService _agrupamento;
+    private readonly ICronometroService _cronometro;
+    private readonly IFluxoCronometroService _fluxoCronometro;
+    private int _versaoCarga;
+    private List<Atividade>? _ultimaExclusao;
+
+    public AtividadesViewModel(
+        IAtividadeRepositorio atividades,
+        IAtividadeService servico,
+        ITipoRepositorio tipos,
+        IProjetoRepositorio projetos,
+        ICicloService ciclos,
+        FiltrosViewModel filtros,
+        INotificacaoService notificacao,
+        IDialogoService dialogos,
+        IAgrupamentoService agrupamento,
+        ICronometroService cronometro,
+        IFluxoCronometroService fluxoCronometro,
+        IMessenger mensageiro)
+    {
+        _agrupamento = agrupamento;
+        _cronometro = cronometro;
+        _fluxoCronometro = fluxoCronometro;
+
+        // Tempo ao vivo na linha cronometrada; ao pausar/trocar, recarrega para mostrar o tempo gravado.
+        _cronometro.Tick += (_, _) => AtualizarCronometroNasLinhas();
+        _cronometro.Alterado += async (_, _) => await RecarregarAsync();
+        _atividades = atividades;
+        _servico = servico;
+        _tipos = tipos;
+        _projetos = projetos;
+        _ciclos = ciclos;
+        _notificacao = notificacao;
+        _dialogos = dialogos;
+        _mensageiro = mensageiro;
+
+        Filtros = filtros;
+        Filtros.Alterado += async (_, _) => await RecarregarAsync();
+
+#pragma warning disable MVVMTK0034 // valores iniciais
+        _itens = [];
+        _itensView = CriarVisao(_itens);
+#pragma warning restore MVVMTK0034
+    }
+
+    public FiltrosViewModel Filtros { get; }
+
+    /// <summary>Fornecido pela tela: itens selecionados na grade (seleção múltipla).</summary>
+    public Func<IReadOnlyList<AtividadeItemViewModel>>? ObterSelecionadas { get; set; }
+
+    /// <summary>Quantidade de linhas selecionadas (atualizada pela tela); habilita as ações em lote.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemSelecao), nameof(TextoSelecao))]
+    [NotifyCanExecuteChangedFor(nameof(VerTotalAtividadeCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ExcluirCommand), nameof(RepetirHojeCommand), nameof(MarcarRegistradasCommand), nameof(DesmarcarRegistradasCommand), nameof(AlternarRegistroSelecionadasCommand))]
+    private int _quantidadeSelecionada;
+
+    public bool TemSelecao => QuantidadeSelecionada > 0;
+
+    public string TextoSelecao => QuantidadeSelecionada == 1 ? "1 selecionada" : $"{QuantidadeSelecionada} selecionadas";
+
+    /// <summary>Pede à tela para rolar até um item (ex.: depois de salvar).</summary>
+    public event Action<AtividadeItemViewModel>? RolarParaItem;
+
+    /// <summary>Pede à tela para focar a busca (Ctrl+F).</summary>
+    public event Action? FocarBusca;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SemAtividades))]
+    private List<AtividadeItemViewModel> _itens;
+
+    /// <summary>Visão agrupada por dia usada pela grade.</summary>
+    [ObservableProperty]
+    private ICollectionView _itensView;
+
+    [ObservableProperty]
+    private AtividadeItemViewModel? _selecionada;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(SemAtividades))]
+    private bool _carregando;
+
+    [ObservableProperty]
+    private string _resumoQuantidade = string.Empty;
+
+    [ObservableProperty]
+    private string _resumoTotal = string.Empty;
+
+    [ObservableProperty]
+    private string _resumoPendente = string.Empty;
+
+    [ObservableProperty]
+    private bool _temPendentes;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PainelAberto))]
+    [NotifyCanExecuteChangedFor(nameof(SalvarCommand), nameof(SalvarECriarOutraCommand), nameof(CancelarEdicaoCommand), nameof(CopiarMinutosCommand))]
+    [NotifyCanExecuteChangedFor(nameof(CronometrarFormularioCommand))]
+    private AtividadeFormViewModel? _formulario;
+
+    public bool PainelAberto => Formulario is not null;
+
+    public bool SemAtividades => !Carregando && Itens.Count == 0;
+
+    public string TextoEstadoVazio => Filtros.EhPadrao
+        ? "Nenhuma atividade neste ciclo ainda."
+        : "Nenhuma atividade encontrada com esses filtros.";
+
+    protected override async void AoEntrar()
+    {
+        Filtros.Carregar();
+        await RecarregarAsync();
+    }
+
+    /// <summary>Busca as atividades conforme os filtros e recalcula os totais.</summary>
+    public async Task RecarregarAsync(int? selecionarId = null)
+    {
+        var versao = ++_versaoCarga;
+        var filtro = Filtros.CriarFiltro();
+        var idSelecionado = selecionarId ?? Selecionada?.Id;
+
+        Carregando = true;
+        try
+        {
+            var lista = await Task.Run(() => _atividades.Listar(filtro));
+            if (versao != _versaoCarga)
+            {
+                return; // uma carga mais nova já foi pedida
+            }
+
+            var itens = lista.Select(a => new AtividadeItemViewModel(a)).ToList();
+            Itens = itens;
+            AtualizarCronometroNasLinhas();
+            ItensView = CriarVisao(itens);
+            AtualizarResumo();
+            OnPropertyChanged(nameof(TextoEstadoVazio));
+
+            if (idSelecionado is int id && itens.FirstOrDefault(i => i.Id == id) is { } item)
+            {
+                Selecionada = item;
+                if (selecionarId is not null)
+                {
+                    RolarParaItem?.Invoke(item);
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha ao carregar atividades.", ex);
+            _notificacao.Erro($"Não foi possível carregar as atividades: {ex.Message}");
+        }
+        finally
+        {
+            if (versao == _versaoCarga)
+            {
+                Carregando = false;
+            }
+        }
+    }
+
+    // ---------------- Painel de criar/editar ----------------
+
+    [RelayCommand]
+    private async Task NovaAtividade()
+    {
+        if (!await PodeDescartarEdicaoAsync())
+        {
+            return;
+        }
+
+        AbrirPainel(_servico.CriarNova());
+    }
+
+    [RelayCommand]
+    private async Task Editar(AtividadeItemViewModel? item)
+    {
+        item ??= Selecionada;
+        if (item is null || !await PodeDescartarEdicaoAsync())
+        {
+            return;
+        }
+
+        var atual = _atividades.Obter(item.Id);
+        if (atual is null)
+        {
+            _notificacao.Aviso("Esta atividade não existe mais.");
+            await RecarregarAsync();
+            return;
+        }
+
+        AbrirPainel(atual);
+    }
+
+    [RelayCommand(CanExecute = nameof(PainelAberto))]
+    private Task Salvar() => SalvarFormularioAsync(criarOutra: false);
+
+    [RelayCommand(CanExecute = nameof(PainelAberto))]
+    private Task SalvarECriarOutra() => SalvarFormularioAsync(criarOutra: true);
+
+    [RelayCommand(CanExecute = nameof(PainelAberto))]
+    private async Task CancelarEdicao()
+    {
+        if (await PodeDescartarEdicaoAsync())
+        {
+            Formulario = null;
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(PainelAberto))]
+    private void CopiarMinutos()
+    {
+        if (Formulario is null)
+        {
+            return;
+        }
+
+        try
+        {
+            Clipboard.SetText(Formulario.MinutosTexto);
+            _notificacao.Sucesso($"{Formulario.MinutosTexto} minutos copiados.", "Copiado");
+        }
+        catch (Exception ex)
+        {
+            Log.Aviso($"Falha ao copiar para a área de transferência: {ex.Message}");
+        }
+    }
+
+    [RelayCommand]
+    private void SolicitarFocoBusca() => FocarBusca?.Invoke();
+
+    private void AbrirPainel(Atividade atividade, bool focarTempo = false)
+    {
+        Formulario = new AtividadeFormViewModel(
+            atividade,
+            _tipos.Listar(),
+            _projetos.Listar(),
+            _ciclos.Listar(),
+            _atividades.ListarDescricoesRecentes())
+        {
+            FocarTempoAoAbrir = focarTempo,
+        };
+    }
+
+    private async Task SalvarFormularioAsync(bool criarOutra)
+    {
+        var formulario = Formulario;
+        if (formulario is null || !formulario.Validar())
+        {
+            return;
+        }
+
+        try
+        {
+            var salva = _servico.Salvar(formulario.CriarAtividade());
+            NotificarAlteracao();
+            _notificacao.Sucesso(formulario.EhNova ? "Atividade criada." : "Atividade salva.");
+
+            if (criarOutra)
+            {
+                AbrirPainel(_servico.CriarNova());
+            }
+            else
+            {
+                Formulario = null;
+            }
+
+            await RecarregarAsync(salva.Id);
+        }
+        catch (InvalidOperationException ex)
+        {
+            formulario.Erro = ex.Message; // regra de negócio violada: mostra no painel
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha ao salvar atividade.", ex);
+            _notificacao.Erro($"Não foi possível salvar: {ex.Message}");
+        }
+    }
+
+    private async Task<bool> PodeDescartarEdicaoAsync()
+    {
+        if (Formulario is not { Alterado: true })
+        {
+            return true;
+        }
+
+        return await _dialogos.ConfirmarAsync(
+            "Descartar alterações?",
+            "A atividade em edição tem alterações que não foram salvas.",
+            "Descartar",
+            perigoso: true);
+    }
+
+    // ---------------- Cronômetro ----------------
+
+    /// <summary>Botão ▶/⏸ da linha.</summary>
+    [RelayCommand]
+    private async Task AlternarCronometro(AtividadeItemViewModel? item)
+    {
+        item ??= Selecao().FirstOrDefault();
+        if (item is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _fluxoCronometro.AlternarAsync(item.Modelo);
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha no cronômetro.", ex);
+            _notificacao.Erro(ex.Message);
+        }
+    }
+
+    /// <summary>Painel: salva a atividade e liga o cronômetro nela.</summary>
+    [RelayCommand(CanExecute = nameof(PainelAberto))]
+    private async Task CronometrarFormulario()
+    {
+        var formulario = Formulario;
+        if (formulario is null || !formulario.Validar())
+        {
+            return;
+        }
+
+        try
+        {
+            var salva = _servico.Salvar(formulario.CriarAtividade());
+            NotificarAlteracao();
+            Formulario = null;
+
+            if (_cronometro.AtividadeId != salva.Id)
+            {
+                await _fluxoCronometro.AlternarAsync(salva);
+            }
+
+            await RecarregarAsync(salva.Id);
+        }
+        catch (InvalidOperationException ex)
+        {
+            formulario.Erro = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha ao salvar e cronometrar.", ex);
+            _notificacao.Erro($"Não foi possível salvar: {ex.Message}");
+        }
+    }
+
+    /// <summary>Seleciona e mostra a atividade, se ela estiver na listagem atual.</summary>
+    public void SelecionarPorId(int id)
+    {
+        if (Itens.FirstOrDefault(i => i.Id == id) is { } item)
+        {
+            Selecionada = item;
+            RolarParaItem?.Invoke(item);
+        }
+        else
+        {
+            _notificacao.Info("A atividade cronometrada não está na listagem com os filtros atuais.");
+        }
+    }
+
+    private void AtualizarCronometroNasLinhas()
+    {
+        var id = _cronometro.AtividadeId;
+        var segundos = _cronometro.SegundosDecorridos;
+        foreach (var item in Itens)
+        {
+            var ativo = item.Id == id;
+            item.CronometroAtivo = ativo;
+            item.DefinirTempoAoVivo(ativo ? segundos : 0);
+        }
+    }
+
+    // ---------------- Excluir / desfazer ----------------
+
+    [RelayCommand(CanExecute = nameof(TemSelecao))]
+    private void Excluir()
+    {
+        var selecao = Selecao();
+        if (selecao.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            if (_cronometro.AtividadeId is int cronometrada && selecao.Any(i => i.Id == cronometrada))
+            {
+                _cronometro.Pausar(somarTempo: true);
+            }
+
+            // Guarda uma cópia completa (lida do banco) para poder desfazer.
+            var copias = selecao
+                .Select(i => (Atividade?)_atividades.Obter(i.Id))
+                .Where(a => a is not null)
+                .Select(a => a!)
+                .ToList();
+            _atividades.Excluir(copias.Select(a => a.Id));
+            _ultimaExclusao = copias;
+
+            if (Formulario is { EhNova: false } && copias.Any(c => c.Id == Formulario.CriarAtividade().Id))
+            {
+                Formulario = null; // a atividade em edição foi excluída
+            }
+
+            var texto = copias.Count == 1 ? "1 atividade excluída." : $"{copias.Count} atividades excluídas.";
+            _notificacao.ComAcao(texto, "Desfazer", () => _ = DesfazerExclusaoAsync());
+            NotificarAlteracao();
+            _ = RecarregarAsync();
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha ao excluir atividades.", ex);
+            _notificacao.Erro($"Não foi possível excluir: {ex.Message}");
+        }
+    }
+
+    /// <summary>Desfaz a última exclusão (Ctrl+Z ou botão da notificação).</summary>
+    [RelayCommand]
+    private async Task DesfazerExclusaoAsync()
+    {
+        var copias = _ultimaExclusao;
+        if (copias is null || copias.Count == 0)
+        {
+            return;
+        }
+
+        _ultimaExclusao = null;
+        try
+        {
+            foreach (var atividade in copias)
+            {
+                _atividades.Restaurar(atividade);
+            }
+
+            _notificacao.Sucesso(copias.Count == 1 ? "Atividade restaurada." : $"{copias.Count} atividades restauradas.");
+            NotificarAlteracao();
+            await RecarregarAsync(copias[0].Id);
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha ao desfazer exclusão.", ex);
+            _notificacao.Erro($"Não foi possível restaurar: {ex.Message}");
+        }
+    }
+
+    // ---------------- Repetir hoje ----------------
+
+    [RelayCommand(CanExecute = nameof(TemSelecao))]
+    private async Task RepetirHoje()
+    {
+        var selecao = Selecao();
+        if (selecao.Count == 0)
+        {
+            return;
+        }
+
+        if (selecao.Count == 1)
+        {
+            if (!await PodeDescartarEdicaoAsync())
+            {
+                return;
+            }
+
+            var copia = _servico.CriarCopiaParaHoje(selecao[0].Modelo, out var aviso);
+            AbrirPainel(copia, focarTempo: aviso is null);
+            if (aviso is not null)
+            {
+                _notificacao.Aviso(aviso);
+            }
+
+            return;
+        }
+
+        // Várias: cria todas direto, com tempo zerado.
+        var criadas = new List<Atividade>();
+        var ignoradas = 0;
+        foreach (var item in selecao.OrderBy(i => i.Data).ThenBy(i => i.Id))
+        {
+            var copia = _servico.CriarCopiaParaHoje(item.Modelo, out var aviso);
+            if (aviso is not null || _servico.Validar(copia) is not null)
+            {
+                ignoradas++;
+                continue;
+            }
+
+            criadas.Add(_servico.Salvar(copia));
+        }
+
+        if (criadas.Count > 0)
+        {
+            var texto = criadas.Count == 1 ? "1 atividade criada para hoje." : $"{criadas.Count} atividades criadas para hoje.";
+            if (ignoradas > 0)
+            {
+                texto += $" {ignoradas} ignorada(s): tipo ou projeto desativado.";
+            }
+
+            _notificacao.ComAcao(texto, "Desfazer", () =>
+            {
+                _atividades.Excluir(criadas.Select(c => c.Id));
+                NotificarAlteracao();
+                _ = RecarregarAsync();
+            });
+            NotificarAlteracao();
+            await RecarregarAsync(criadas[^1].Id);
+        }
+        else
+        {
+            _notificacao.Aviso("Nenhuma atividade foi criada: os tipos ou projetos estão desativados.");
+        }
+    }
+
+    // ---------------- Total da atividade ----------------
+
+    /// <summary>Soma todas as atividades "iguais" à selecionada (mesmo card, ou mesma descrição e projeto).</summary>
+    [RelayCommand(CanExecute = nameof(TemSelecao))]
+    private async Task VerTotalAtividade()
+    {
+        var item = Selecao().FirstOrDefault();
+        if (item is null)
+        {
+            return;
+        }
+
+        var chave = _agrupamento.ObterChave(item.Modelo);
+        var codigo = _agrupamento.ExtrairCodigo(item.Descricao);
+
+        // Busca ampla pelo texto e confirma pela chave de agrupamento.
+        var todas = _atividades.Listar(new FiltroAtividades { Texto = codigo ?? item.Descricao.Trim() })
+            .Where(a => _agrupamento.ObterChave(a) == chave)
+            .ToList();
+        var nestaLista = Itens.Where(i => _agrupamento.ObterChave(i.Modelo) == chave).ToList();
+
+        static string Linha(string titulo, int quantidade, int segundos) =>
+            $"{titulo}: {quantidade} lançamento(s) · {Tempo.FormatarHHMMSS(segundos)} ({Tempo.MinutosArredondados(segundos):N0} min)";
+
+        var mensagem = new System.Text.StringBuilder()
+            .AppendLine(Linha("Nesta listagem", nestaLista.Count, nestaLista.Sum(i => i.DuracaoSegundos)))
+            .AppendLine(Linha("Em todos os ciclos", todas.Count, todas.Sum(a => a.DuracaoSegundos)));
+
+        if (todas.Count > 0)
+        {
+            mensagem.Append($"Primeiro lançamento: {todas.Min(a => a.Data):dd/MM/yyyy} · último: {todas.Max(a => a.Data):dd/MM/yyyy}");
+        }
+
+        await _dialogos.AlertarAsync(codigo ?? item.Descricao, mensagem.ToString().TrimEnd());
+    }
+
+    // ---------------- Registro ----------------
+
+    /// <summary>Checkbox "Registrado" da grade: salva na hora.</summary>
+    [RelayCommand]
+    private void AlternarRegistrado(AtividadeItemViewModel? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        // O CheckBox já inverteu o valor exibido; grava o novo estado.
+        DefinirRegistro([item], item.Registrado);
+    }
+
+    [RelayCommand(CanExecute = nameof(TemSelecao))]
+    private void MarcarRegistradas() => DefinirRegistro(Selecao(), true);
+
+    [RelayCommand(CanExecute = nameof(TemSelecao))]
+    private void DesmarcarRegistradas() => DefinirRegistro(Selecao(), false);
+
+    /// <summary>Ctrl+R: se alguma selecionada estiver pendente, marca todas; senão, desmarca todas.</summary>
+    [RelayCommand(CanExecute = nameof(TemSelecao))]
+    private void AlternarRegistroSelecionadas()
+    {
+        var selecao = Selecao();
+        DefinirRegistro(selecao, selecao.Any(i => !i.Registrado));
+    }
+
+    private void DefinirRegistro(IReadOnlyList<AtividadeItemViewModel> itens, bool registrado)
+    {
+        if (itens.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            _atividades.DefinirRegistrado(itens.Select(i => i.Id), registrado);
+            foreach (var item in itens)
+            {
+                item.Registrado = registrado;
+                item.Modelo.Registrado = registrado;
+            }
+
+            AtualizarResumo();
+            NotificarAlteracao();
+
+            if (itens.Count > 1)
+            {
+                _notificacao.Sucesso(registrado
+                    ? $"{itens.Count} atividades marcadas como registradas."
+                    : $"{itens.Count} atividades desmarcadas.");
+            }
+
+            // Se a lista estiver filtrada por "Não registradas"/"Registradas", atualiza.
+            if (Filtros.Registrado.Valor != FiltroRegistrado.Todos)
+            {
+                _ = RecarregarAsync();
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha ao alterar registro.", ex);
+            _notificacao.Erro($"Não foi possível salvar: {ex.Message}");
+            _ = RecarregarAsync();
+        }
+    }
+
+    private IReadOnlyList<AtividadeItemViewModel> Selecao()
+    {
+        var lista = ObterSelecionadas?.Invoke();
+        if (lista is { Count: > 0 })
+        {
+            return lista;
+        }
+
+        return Selecionada is null
+            ? Array.Empty<AtividadeItemViewModel>()
+            : new[] { Selecionada };
+    }
+
+    private void NotificarAlteracao() => _mensageiro.Send(new AtividadesAlteradasMensagem());
+
+    // ---------------- Totais ----------------
+
+    private void AtualizarResumo()
+    {
+        var total = Itens.Sum(i => i.DuracaoSegundos);
+        var pendente = Itens.Where(i => !i.Registrado).Sum(i => i.DuracaoSegundos);
+
+        ResumoQuantidade = Itens.Count == 1 ? "1 atividade" : $"{Itens.Count} atividades";
+        ResumoTotal = $"Total {Tempo.FormatarHHMMSS(total)} ({Tempo.MinutosArredondados(total):N0} min)";
+        ResumoPendente = $"Não registrado {Tempo.FormatarHHMMSS(pendente)}";
+        TemPendentes = pendente > 0;
+    }
+
+    private static ICollectionView CriarVisao(List<AtividadeItemViewModel> itens)
+    {
+        // A lista já vem ordenada do banco (data mais recente primeiro); agrupa por dia.
+        var visao = new ListCollectionView(itens);
+        visao.GroupDescriptions.Add(new PropertyGroupDescription(nameof(AtividadeItemViewModel.Data)));
+        return visao;
+    }
+}

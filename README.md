@@ -1,0 +1,127 @@
+# Gerenciador de Atividades
+
+Aplicativo desktop para Windows que **registra e acompanha as atividades do dia a dia de trabalho**, substituindo a
+planilha de controle de horas. Tem cronômetro embutido, resumo pronto para a reunião diária (daily) e relatórios que
+somam o tempo investido em cada card.
+
+![.NET 8](https://img.shields.io/badge/.NET-8-512BD4) ![WPF](https://img.shields.io/badge/WPF-Fluent%20(WPF--UI)-0078D4) ![SQLite](https://img.shields.io/badge/dados-SQLite-003B57) ![Versão](https://img.shields.io/badge/vers%C3%A3o-1.0.0-7C3AED)
+
+---
+
+## Funcionalidades
+
+- **Listagem de atividades** agrupada por dia, com totais do dia e do filtro (tempo total e quanto falta registrar).
+- **Filtros dinâmicos**: ciclo (padrão: o atual), período, projeto (incluindo "Geral"), tipo, registrado e busca de texto.
+- **Painel de criar/editar** pensado para o teclado: `Ctrl+N` → digitar → `Ctrl+S`.
+  - Tempo em qualquer formato (`4h 32m`, `4:32`, `1,5h`, `272`), sincronizado com os **minutos** (4h 32m = 272).
+  - Digitar `FSL-123 …` seleciona o projeto pela **sigla do Jira**, e `123 …` completa para `FSL-123 – …`.
+  - Sugestões a partir das descrições anteriores.
+- **Cronômetro**: ▶/⏸ em cada atividade, tempo ao vivo na barra superior, sobrevive a fechar o app e avisa se ficou esquecido ligado.
+- **Repetir hoje** (`Ctrl+D`): copia atividades recorrentes com a data de hoje e o tempo zerado.
+- **Controle de registro**: marca o que já foi lançado no sistema oficial, com indicador "HH:MM a registrar".
+- **Resumo para a daily** (`Ctrl+Shift+D`): o que foi feito no dia útil anterior, agrupado e somado, pronto para copiar.
+- **Relatórios** por atividade, projeto e tipo: atividades com o mesmo código de card (ex.: `FSL-123`) somam numa linha só.
+- **Excluir com desfazer**, tema claro/escuro (ou acompanhando o Windows) e atalhos para tudo (`F1` lista todos).
+- Cadastros de **tipos**, **projetos** (sigla do Jira opcional) e **ciclos** (sprints, sem datas fixas).
+
+## Tecnologias
+
+| | |
+|---|---|
+| Plataforma | .NET 8 · WPF (`net8.0-windows`) |
+| Interface | [WPF-UI](https://github.com/lepoco/wpfui) 4 (visual Windows 11 / Fluent) |
+| Arquitetura | MVVM com [CommunityToolkit.Mvvm](https://learn.microsoft.com/dotnet/communitytoolkit/mvvm/) · Generic Host (injeção de dependência) |
+| Dados | SQLite (`Microsoft.Data.Sqlite`) + Dapper, com migrações versionadas |
+| Testes | xUnit |
+| Instalador | Inno Setup 6 |
+
+## Requisitos para desenvolver
+
+- Windows 10 (1809+) ou 11
+- [SDK do .NET 8](https://dotnet.microsoft.com/download/dotnet/8.0)
+- Visual Studio 2022 **17.13 ou mais recente** (carga de trabalho "Desenvolvimento para desktop com .NET"); a solution usa o formato `.slnx`
+- Opcional: [Inno Setup 6](https://jrsoftware.org/isdl.php), para gerar o instalador
+
+## Como rodar
+
+```powershell
+git clone <url-do-repositório>
+cd "Gerenciador de Atividades"
+dotnet run --project ".\Gerenciador de Atividades\Gerenciador de Atividades.csproj"
+```
+
+Ou abra `Gerenciador de Atividades.slnx` no Visual Studio e pressione `F5`.
+
+Na primeira execução o banco é criado automaticamente, com os tipos e projetos padrão, e o app pede o nome do ciclo atual.
+
+## Testes
+
+```powershell
+dotnet test ".\Gerenciador de Atividades.Testes\Gerenciador de Atividades.Testes.csproj"
+```
+
+São cerca de 300 testes: regras de negócio, repositórios (banco SQLite temporário), parser de tempo, daily, relatórios,
+cronômetro (com relógio simulado) e desempenho com 5.000 atividades.
+
+## Publicar (executável e instalador)
+
+```powershell
+.\publicar.ps1                 # ou duplo clique em publicar.cmd
+.\publicar.ps1 -Versao 1.1.0   # atualiza a versão e publica
+```
+
+Gera em `Publicacao\<versão>\` o `.exe` **self-contained** (roda sem o .NET instalado), um zip portátil e o instalador.
+Detalhes, opções e problemas comuns: [PUBLICACAO.md](Gerenciador%20de%20Atividades/PUBLICACAO.md).
+
+## Onde ficam os dados
+
+Tudo em `%LOCALAPPDATA%\GerenciadorAtividades\`, fora da pasta do programa: atualizar, reinstalar ou desinstalar
+**não apaga** o histórico.
+
+| Arquivo | Conteúdo |
+|---|---|
+| `atividades.db` | Banco SQLite (atividades, tipos, projetos, ciclos, configurações, cronômetro) |
+| `logs\log_AAAAMMDD.txt` | Log de erros e eventos |
+| `janela.json` | Tamanho e posição da janela |
+
+## Estrutura
+
+```
+Gerenciador de Atividades/                 ← raiz da solution
+├── Gerenciador de Atividades/             ← aplicativo WPF
+│   ├── Models/          entidades e filtros
+│   ├── ViewModels/      MVVM (páginas, diálogos, filtros, formulário)
+│   ├── Views/           janela, páginas, painéis, diálogos, controles
+│   ├── Services/        regras de negócio (ciclos, daily, relatórios, cronômetro, siglas…)
+│   ├── Data/            conexão, migrações SQL e repositórios
+│   ├── Helpers/         tempo, datas, log, conversores
+│   ├── Resources/       estilos e ícone
+│   ├── Tarefas/         plano de implementação e progresso
+│   ├── CLAUDE.md        especificação do projeto
+│   └── PUBLICACAO.md    guia de publicação
+├── Gerenciador de Atividades.Testes/      ← testes (xUnit)
+├── Instalador/          script do Inno Setup
+├── publicar.ps1         publicação automatizada (publicar.cmd para duplo clique)
+└── Gerenciador de Atividades.slnx
+```
+
+## Atalhos principais
+
+| Atalho | Ação |
+|---|---|
+| `Ctrl+N` | Nova atividade (de qualquer tela) |
+| `Ctrl+S` / `Ctrl+Shift+S` | Salvar / salvar e criar outra |
+| `Ctrl+D` | Repetir hoje |
+| `Ctrl+T` | Iniciar/pausar o cronômetro |
+| `Ctrl+R` | Marcar/desmarcar como registrada |
+| `Del` / `Ctrl+Z` | Excluir / desfazer exclusão |
+| `Ctrl+F` | Buscar |
+| `Ctrl+Shift+D` | Resumo para a daily |
+| `F1` | Lista completa de atalhos |
+
+## Documentação e roadmap
+
+- [CLAUDE.md](Gerenciador%20de%20Atividades/CLAUDE.md): especificação completa (regras de negócio, modelo de dados, decisões).
+- [Tarefas](Gerenciador%20de%20Atividades/Tarefas/README.md): plano em mini tarefas com o status de cada uma.
+  - ✅ Fase 0 (base) e Fase 1 (MVP) concluídas.
+  - Fase 2 em andamento: cronômetro e publicação prontos. Próximos: backup automático, exportação para Excel, ícone na bandeja, filtros favoritos.

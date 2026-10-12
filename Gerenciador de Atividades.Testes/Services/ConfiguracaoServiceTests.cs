@@ -1,0 +1,57 @@
+using Gerenciador_de_Atividades.Data.Repositorios;
+using Gerenciador_de_Atividades.Services;
+using Gerenciador_de_Atividades.Testes.Infra;
+
+namespace Gerenciador_de_Atividades.Testes.Services;
+
+public class ConfiguracaoServiceTests : IDisposable
+{
+    private readonly BancoTemporario _bd = new();
+    private readonly ConfiguracaoService _servico;
+
+    public ConfiguracaoServiceTests()
+    {
+        _servico = new ConfiguracaoService(new ConfiguracaoRepositorio(_bd.Banco, _bd.Relogio));
+    }
+
+    public void Dispose() => _bd.Dispose();
+
+    [Fact]
+    public void Padroes()
+    {
+        Assert.Equal(TemaApp.Sistema, _servico.Tema);
+        Assert.Equal(5, _servico.DiasUteis.Count);
+        Assert.Equal(AgrupamentoService.PadraoCodigoPadrao, _servico.PadraoCodigoCard);
+        Assert.True(_servico.ResumoIncluirTempos);
+        Assert.True(_servico.ResumoIncluirHoje);
+    }
+
+    [Fact]
+    public void GravaELeTodosOsValores()
+    {
+        _servico.Tema = TemaApp.Escuro;
+        _servico.DiasUteis = new HashSet<DayOfWeek> { DayOfWeek.Monday, DayOfWeek.Thursday };
+        _servico.PadraoCodigoCard = @"#\d+";
+        _servico.ResumoIncluirTempos = false;
+        _servico.ResumoIncluirHoje = false;
+
+        Assert.Equal(TemaApp.Escuro, _servico.Tema);
+        Assert.Equal(new[] { DayOfWeek.Monday, DayOfWeek.Thursday }, _servico.DiasUteis.Order());
+        Assert.Equal(@"#\d+", _servico.PadraoCodigoCard);
+        Assert.False(_servico.ResumoIncluirTempos);
+        Assert.False(_servico.ResumoIncluirHoje);
+    }
+
+    [Fact]
+    public void PadraoInvalido_ERecusado()
+    {
+        Assert.Throws<InvalidOperationException>(() => _servico.PadraoCodigoCard = "([");
+        Assert.Equal(AgrupamentoService.PadraoCodigoPadrao, _servico.PadraoCodigoCard);
+    }
+
+    [Fact]
+    public void NenhumDiaUtil_ERecusado()
+    {
+        Assert.Throws<InvalidOperationException>(() => _servico.DiasUteis = new HashSet<DayOfWeek>());
+    }
+}

@@ -1,0 +1,60 @@
+<ui:ContentDialog
+    x:Class="Gerenciador_de_Atividades.Views.Dialogos.TipoDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:Gerenciador_de_Atividades.Views.Dialogos"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:vm="clr-namespace:Gerenciador_de_Atividades.ViewModels.Dialogos"
+    Title="{Binding Titulo, Mode=OneTime}"
+    d:DataContext="{d:DesignInstance vm:TipoFormViewModel, IsDesignTimeCreatable=False}"
+    CloseButtonText="Cancelar"
+    DefaultButton="Primary"
+    DialogMaxWidth="520"
+    PrimaryButtonText="Salvar"
+    mc:Ignorable="d">
+
+    <ui:ContentDialog.Resources>
+        <Style BasedOn="{StaticResource {x:Type ui:ContentDialog}}" TargetType="{x:Type local:TipoDialog}" />
+    </ui:ContentDialog.Resources>
+
+    <StackPanel Width="440">
+        <TextBlock
+            Margin="0,0,0,6"
+            Style="{StaticResource RotuloCampo}"
+            Text="Nome" />
+        <ui:TextBox
+            x:Name="CampoNome"
+            MaxLength="50"
+            PlaceholderText="Ex.: Implementação"
+            Text="{Binding Nome, UpdateSourceTrigger=PropertyChanged}" />
+
+        <TextBlock Style="{StaticResource RotuloCampo}" Text="Cor da etiqueta" />
+        <ListBox
+            ItemsSource="{Binding Paleta, Mode=OneTime}"
+            SelectedItem="{Binding Cor}"
+            Style="{StaticResource SeletorCor}" />
+
+        <CheckBox
+            Margin="0,12,0,0"
+            Content="Exige projeto"
+            IsChecked="{Binding ExigeProjeto}" />
+        <TextBlock Style="{StaticResource TextoAjuda}" Text="Atividades deste tipo precisam informar o projeto do card (ex.: Implementação). Nos outros tipos o projeto fica como &quot;Geral&quot;." />
+        <TextBlock
+            Style="{StaticResource TextoAviso}"
+            Text="Este tipo já tem atividades lançadas. A mudança vale para as próximas; as existentes não são alteradas."
+            Visibility="{Binding MostrarAvisoExigeProjeto, Converter={StaticResource BoolParaVisibilidade}}" />
+
+        <CheckBox
+            Margin="0,12,0,0"
+            Content="Ativo"
+            IsChecked="{Binding Ativo}" />
+        <TextBlock Style="{StaticResource TextoAjuda}" Text="Tipos inativos não aparecem nas novas atividades, mas continuam no histórico." />
+
+        <TextBlock
+            Style="{StaticResource TextoErro}"
+            Text="{Binding Erro}"
+            Visibility="{Binding Erro, Converter={StaticResource TextoParaVisibilidade}}" />
+    </StackPanel>
+</ui:ContentDialog>

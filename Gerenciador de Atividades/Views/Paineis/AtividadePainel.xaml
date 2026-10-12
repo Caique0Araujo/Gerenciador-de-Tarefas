@@ -1,0 +1,219 @@
+<UserControl
+    x:Class="Gerenciador_de_Atividades.Views.Paineis.AtividadePainel"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="clr-namespace:Gerenciador_de_Atividades.Models"
+    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+    xmlns:vm="clr-namespace:Gerenciador_de_Atividades.ViewModels"
+    d:DataContext="{d:DesignInstance vm:AtividadeFormViewModel, IsDesignTimeCreatable=False}"
+    d:DesignHeight="700"
+    d:DesignWidth="400"
+    mc:Ignorable="d">
+
+    <Border Padding="0" Style="{StaticResource Cartao}">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!--  Cabeçalho  -->
+            <Grid Margin="20,16,12,8">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock
+                    VerticalAlignment="Center"
+                    FontSize="18"
+                    FontWeight="SemiBold"
+                    Text="{Binding Titulo, Mode=OneTime}" />
+                <ui:Button
+                    Grid.Column="1"
+                    Appearance="Transparent"
+                    Command="{Binding DataContext.ViewModel.CancelarEdicaoCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                    Icon="{ui:SymbolIcon Dismiss24}"
+                    ToolTip="Fechar (Esc)" />
+            </Grid>
+
+            <!--  Campos  -->
+            <ScrollViewer
+                Grid.Row="1"
+                Padding="20,0,20,8"
+                VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <TextBlock
+                        Margin="0,0,0,6"
+                        Style="{StaticResource RotuloCampo}"
+                        Text="Descrição" />
+                    <ui:AutoSuggestBox
+                        x:Name="CampoDescricao"
+                        DisplayMemberPath="Descricao"
+                        LostKeyboardFocus="AoSairDaDescricao"
+                        PreviewKeyDown="AoPressionarTeclaNaDescricao"
+                        OriginalItemsSource="{Binding Sugestoes, Mode=OneTime}"
+                        PlaceholderText="Ex.: FSL-123 – Ajuste (ou só 123 com o projeto escolhido)"
+                        SuggestionChosen="AoEscolherSugestao"
+                        Text="{Binding Descricao, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource RotuloCampo}" Text="Tipo" />
+                            <ComboBox
+                                DisplayMemberPath="Nome"
+                                ItemsSource="{Binding Tipos, Mode=OneTime}"
+                                SelectedItem="{Binding Tipo}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Style="{StaticResource RotuloCampo}" Text="Projeto" />
+                            <ComboBox
+                                ItemsSource="{Binding Projetos, Mode=OneTime}"
+                                SelectedItem="{Binding Projeto}"
+                                Visibility="{Binding ProjetoHabilitado, Converter={StaticResource BoolParaVisibilidade}}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate DataType="{x:Type models:Projeto}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border
+                                                Margin="0,0,8,0"
+                                                Background="{Binding Cor}"
+                                                Style="{StaticResource Etiqueta}">
+                                                <TextBlock Style="{StaticResource TextoEtiqueta}" Text="{Binding Rotulo}" />
+                                            </Border>
+                                            <TextBlock VerticalAlignment="Center" Text="{Binding Nome}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Border
+                                Height="34"
+                                Padding="10,0"
+                                Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                                CornerRadius="4"
+                                ToolTip="Este tipo não usa projeto: a atividade fica como Geral."
+                                Visibility="{Binding ProjetoHabilitado, Converter={StaticResource BoolInvertidoParaVisibilidade}}">
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    Text="Geral" />
+                            </Border>
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource RotuloCampo}" Text="Tempo (HH:MM:SS)" />
+                            <ui:TextBox
+                                x:Name="CampoTempo"
+                                FontFamily="Consolas"
+                                PlaceholderText="Ex.: 4h 32m"
+                                Text="{Binding TempoTexto, UpdateSourceTrigger=LostFocus}"
+                                ToolTip="Aceita 4h 32m, 4:32, 1,5h, 1h30 ou só minutos (272)." />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Style="{StaticResource RotuloCampo}" Text="Minutos" />
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ui:TextBox
+                                    FontFamily="Consolas"
+                                    FontWeight="SemiBold"
+                                    Text="{Binding MinutosTexto, UpdateSourceTrigger=LostFocus}"
+                                    ToolTip="Minutos totais, arredondados (é o valor para lançar no sistema oficial)." />
+                                <ui:Button
+                                    Grid.Column="1"
+                                    Margin="4,0,0,0"
+                                    Appearance="Transparent"
+                                    Command="{Binding DataContext.ViewModel.CopiarMinutosCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                    Icon="{ui:SymbolIcon Copy24}"
+                                    ToolTip="Copiar minutos" />
+                            </Grid>
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock
+                        Style="{StaticResource TextoAviso}"
+                        Text="{Binding ErroTempo}"
+                        Visibility="{Binding ErroTempo, Converter={StaticResource TextoParaVisibilidade}}" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource RotuloCampo}" Text="Data" />
+                            <DatePicker SelectedDate="{Binding Data}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Style="{StaticResource RotuloCampo}" Text="Ciclo" />
+                            <ComboBox
+                                DisplayMemberPath="Nome"
+                                ItemsSource="{Binding Ciclos, Mode=OneTime}"
+                                SelectedItem="{Binding Ciclo}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <CheckBox
+                        Margin="0,16,0,0"
+                        Content="Já registrada no sistema oficial"
+                        IsChecked="{Binding Registrado}" />
+
+                    <TextBlock Style="{StaticResource RotuloCampo}" Text="Observações" />
+                    <ui:TextBox
+                        MinHeight="80"
+                        VerticalContentAlignment="Top"
+                        AcceptsReturn="True"
+                        PlaceholderText="Opcional"
+                        Text="{Binding Observacoes, UpdateSourceTrigger=PropertyChanged}"
+                        TextWrapping="Wrap" />
+
+                    <TextBlock
+                        Style="{StaticResource TextoErro}"
+                        Text="{Binding Erro}"
+                        Visibility="{Binding Erro, Converter={StaticResource TextoParaVisibilidade}}" />
+                </StackPanel>
+            </ScrollViewer>
+
+            <!--  Ações  -->
+            <Border
+                Grid.Row="2"
+                Padding="20,12"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="0,1,0,0">
+                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                    <ui:Button
+                        Margin="0,0,8,0"
+                        Command="{Binding DataContext.ViewModel.CronometrarFormularioCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                        Icon="{ui:SymbolIcon Timer24}"
+                        ToolTip="Salvar e ligar o cronômetro nesta atividade" />
+                    <ui:Button
+                        Margin="0,0,8,0"
+                        Command="{Binding DataContext.ViewModel.SalvarECriarOutraCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                        Content="Salvar e criar outra"
+                        ToolTip="Ctrl+Shift+S" />
+                    <ui:Button
+                        Appearance="Primary"
+                        Command="{Binding DataContext.ViewModel.SalvarCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                        Content="Salvar"
+                        Icon="{ui:SymbolIcon Save24}"
+                        ToolTip="Ctrl+S" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>
