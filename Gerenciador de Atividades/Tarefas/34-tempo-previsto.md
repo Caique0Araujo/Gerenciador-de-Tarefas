@@ -1,6 +1,6 @@
 # 34 – Tempo previsto (opcional) por atividade
 
-**Fase:** 2 – Backlog do uso · **Status:** 🔎 Aguardando verificação · **Depende de:** 21 · **Referência:** CLAUDE.md §3.1, §4.1, §4.3, §4.6
+**Fase:** 2 – Backlog do uso · **Status:** ✅ Concluída (verificada pelo usuário em 14/10/2026) · **Depende de:** 21 · **Referência:** CLAUDE.md §3.1, §4.1, §4.3, §4.6
 **Origem:** anotação do usuário em 13/10/2026: *"inserir coluna de tempo previsto, totalmente opcional"*.
 
 ## Objetivo

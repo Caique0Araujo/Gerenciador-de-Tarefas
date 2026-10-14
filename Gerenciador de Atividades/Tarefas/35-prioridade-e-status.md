@@ -1,6 +1,6 @@
 # 35 – Ordem manual (prioridade) e status (com "Executando" automático pelo cronômetro)
 
-**Fase:** 2 – Backlog do uso · **Status:** 🔎 Aguardando verificação · **Depende de:** 22 · **Referência:** CLAUDE.md §3.1, §4.1, §4.2, §4.8
+**Fase:** 2 – Backlog do uso · **Status:** ✅ Concluída (verificada pelo usuário em 14/10/2026) · **Depende de:** 22 · **Referência:** CLAUDE.md §3.1, §4.1, §4.2, §4.8
 **Origem:** anotação do usuário em 13/10/2026: *"alguma forma de organizar as atividades por prioridade e um status de 'executando' (automaticamente fica ativo quando o usuário clicar pra despausar o cronômetro, mas não tira o status caso ele pause)"*.
 
 ## Objetivo

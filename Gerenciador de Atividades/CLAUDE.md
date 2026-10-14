@@ -135,6 +135,9 @@ Legenda de prioridade: **[MVP]** essencial para a primeira versão · **[V2]** l
 - Ordenação por qualquer coluna; padrão: data mais recente primeiro.
 - **Rodapé com totalizador** do que está filtrado: quantidade de atividades, tempo total e tempo ainda não registrado.
 - Duplo clique (ou `Enter`) abre a edição; seleção múltipla para ações em lote.
+- **Copiar da grade** [V2]: botão 📋 nas células de Descrição e Minutos (aparece com o mouse sobre a linha ou com a
+  linha selecionada) e itens "Copiar descrição/minutos" no botão direito. Se a linha faz parte de uma seleção múltipla,
+  copia todas as selecionadas, uma por linha, na ordem da grade.
 - Estado vazio amigável ("Nenhuma atividade neste ciclo. Pressione Ctrl+N para criar a primeira").
 
 ### 4.2 Filtros dinâmicos [MVP]

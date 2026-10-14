@@ -62,6 +62,23 @@
             </Style.Triggers>
         </Style>
 
+        <!--
+            Área do botão 📋 nas células de Descrição e Minutos: só aparece com o mouse sobre a linha ou com a linha
+            selecionada. "Hidden" (e não "Collapsed") para o texto não pular de lugar quando o botão aparece.
+        -->
+        <Style x:Key="AreaBotaoCopiar" TargetType="Border">
+            <Setter Property="Visibility" Value="Hidden" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True">
+                    <Setter Property="Visibility" Value="Visible" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <!--  Status: etiqueta discreta (contorno + bolinha), para não competir com as etiquetas coloridas de tipo/projeto  -->
         <DataTemplate x:Key="EtiquetaStatus" DataType="{x:Type vm:AtividadeItemViewModel}">
             <Border
@@ -207,6 +224,12 @@
                             <ui:SymbolIcon Symbol="ChartMultiple24" />
                         </MenuItem.Icon>
                     </MenuItem>
+                    <MenuItem Command="{Binding ViewModel.CopiarDescricaoDaLinhaCommand, Mode=OneTime}" Header="Copiar descrição">
+                        <MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="Copy24" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Command="{Binding ViewModel.CopiarMinutosDaLinhaCommand, Mode=OneTime}" Header="Copiar minutos" />
                     <Separator />
                     <MenuItem
                         Command="{Binding ViewModel.ConcluirCommand, Mode=OneTime}"
@@ -398,17 +421,42 @@
                     SortMemberPath="Descricao">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate DataType="{x:Type vm:AtividadeItemViewModel}">
-                            <TextBlock Text="{Binding Descricao}" ToolTip="{Binding Descricao}">
-                                <TextBlock.Style>
-                                    <Style BasedOn="{StaticResource CelulaTexto}" TargetType="TextBlock">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Executando}" Value="True">
-                                                <Setter Property="FontWeight" Value="SemiBold" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Descricao}" ToolTip="{Binding Descricao}">
+                                    <TextBlock.Style>
+                                        <Style BasedOn="{StaticResource CelulaTexto}" TargetType="TextBlock">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Executando}" Value="True">
+                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <Border
+                                    Grid.Column="1"
+                                    Margin="4,0,0,0"
+                                    Style="{StaticResource AreaBotaoCopiar}">
+                                    <ui:Button
+                                        Width="26"
+                                        Height="26"
+                                        Padding="0"
+                                        Appearance="Transparent"
+                                        Command="{Binding DataContext.ViewModel.CopiarDescricaoDaLinhaCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                        CommandParameter="{Binding}"
+                                        Focusable="False"
+                                        ToolTip="Copiar descrição (com várias linhas selecionadas, copia todas)">
+                                        <ui:SymbolIcon
+                                            FontSize="14"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            Symbol="Copy24" />
+                                    </ui:Button>
+                                </Border>
+                            </Grid>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
@@ -446,12 +494,42 @@
                     HeaderStyle="{StaticResource CabecalhoDireita}"
                     SortMemberPath="Modelo.TempoPrevistoSegundos" />
 
-                <DataGridTextColumn
-                    Width="100"
-                    Binding="{Binding Minutos}"
-                    ElementStyle="{StaticResource CelulaNumero}"
+                <DataGridTemplateColumn
+                    Width="110"
                     Header="Minutos"
-                    HeaderStyle="{StaticResource CabecalhoDireita}" />
+                    HeaderStyle="{StaticResource CabecalhoDireita}"
+                    SortMemberPath="Minutos">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type vm:AtividadeItemViewModel}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Border Margin="-8,0,0,0" Style="{StaticResource AreaBotaoCopiar}">
+                                    <ui:Button
+                                        Width="26"
+                                        Height="26"
+                                        Padding="0"
+                                        Appearance="Transparent"
+                                        Command="{Binding DataContext.ViewModel.CopiarMinutosDaLinhaCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                        CommandParameter="{Binding}"
+                                        Focusable="False"
+                                        ToolTip="Copiar minutos (com várias linhas selecionadas, copia todas)">
+                                        <ui:SymbolIcon
+                                            FontSize="14"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            Symbol="Copy24" />
+                                    </ui:Button>
+                                </Border>
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Style="{StaticResource CelulaNumero}"
+                                    Text="{Binding Minutos}" />
+                            </Grid>
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
 
                 <DataGridTextColumn
                     x:Name="ColunaCiclo"

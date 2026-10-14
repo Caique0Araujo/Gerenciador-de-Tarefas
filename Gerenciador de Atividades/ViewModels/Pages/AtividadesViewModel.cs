@@ -242,14 +242,70 @@ public partial class AtividadesViewModel : ViewModelBase
             return;
         }
 
-        try
+        if (CopiarParaAreaDeTransferencia(Formulario.MinutosTexto))
         {
-            Clipboard.SetText(Formulario.MinutosTexto);
             _notificacao.Sucesso($"{Formulario.MinutosTexto} minutos copiados.", "Copiado");
         }
-        catch (Exception ex)
+    }
+
+    // ---------------- Copiar da grade ----------------
+
+    /// <summary>Botão 📋 da célula Descrição: copia a da linha ou, se ela estiver na seleção, as de todas as selecionadas.</summary>
+    [RelayCommand]
+    private void CopiarDescricaoDaLinha(AtividadeItemViewModel? item) =>
+        CopiarDaGrade(
+            item,
+            i => i.Descricao.Trim(),
+            itens => itens.Count == 1 ? "Descrição copiada." : $"{itens.Count} descrições copiadas.");
+
+    /// <summary>Botão 📋 da célula Minutos: mesmo valor exibido na coluna (arredondado, com o tempo ao vivo do cronômetro).</summary>
+    [RelayCommand]
+    private void CopiarMinutosDaLinha(AtividadeItemViewModel? item) =>
+        CopiarDaGrade(
+            item,
+            i => i.Minutos.ToString(CultureInfo.InvariantCulture),
+            itens => itens.Count == 1 ? $"{itens[0].Minutos} minutos copiados." : $"{itens.Count} minutagens copiadas.");
+
+    private void CopiarDaGrade(
+        AtividadeItemViewModel? clicado,
+        Func<AtividadeItemViewModel, string> valor,
+        Func<IReadOnlyList<AtividadeItemViewModel>, string> mensagem)
+    {
+        clicado ??= Selecionada; // menu de contexto: a linha clicada com o botão direito já fica selecionada
+        if (clicado is null)
         {
-            Log.Aviso($"Falha ao copiar para a área de transferência: {ex.Message}");
+            return;
+        }
+
+        var selecionadas = ObterSelecionadas?.Invoke() ?? Array.Empty<AtividadeItemViewModel>();
+        var itens = CopiaListagem.ItensParaCopiar(clicado, selecionadas, ItensView.Cast<AtividadeItemViewModel>());
+
+        if (CopiarParaAreaDeTransferencia(CopiaListagem.Montar(itens.Select(valor))))
+        {
+            _notificacao.Sucesso(mensagem(itens), "Copiado");
+        }
+    }
+
+    /// <summary>Copia o texto; se outro programa estiver segurando a área de transferência, tenta mais uma vez.</summary>
+    private bool CopiarParaAreaDeTransferencia(string texto)
+    {
+        for (var tentativa = 1; ; tentativa++)
+        {
+            try
+            {
+                Clipboard.SetText(texto);
+                return true;
+            }
+            catch (System.Runtime.InteropServices.COMException) when (tentativa < 2)
+            {
+                Thread.Sleep(100);
+            }
+            catch (Exception ex)
+            {
+                Log.Aviso($"Falha ao copiar para a área de transferência: {ex.Message}");
+                _notificacao.Erro("Não foi possível copiar: a área de transferência está em uso por outro programa. Tente de novo.");
+                return false;
+            }
         }
     }
 
