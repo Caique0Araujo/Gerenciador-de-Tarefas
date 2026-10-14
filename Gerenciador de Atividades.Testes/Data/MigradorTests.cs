@@ -95,4 +95,62 @@ public class MigradorTests : IDisposable
         return conexao.ExecuteScalar<long>(
             "SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = @nome", new { nome }) == 1;
     }
+
+    [Fact]
+    public void Migracao004_HojeFicaAFazer_AnterioresConcluidas_OrdemPelaMaisRecente()
+    {
+        var caminho = Path.Combine(Path.GetTempPath(), $"gerenciador_teste_{Guid.NewGuid():N}.db");
+        var banco = new Banco(caminho);
+        var migrador = new Migrador(banco);
+        var scripts = Migrador.CarregarScriptsEmbutidos();
+        var hoje = DateTime.Now.ToString("yyyy-MM-dd");
+        var ontem = DateTime.Now.AddDays(-1).ToString("yyyy-MM-dd");
+
+        try
+        {
+            migrador.Executar(scripts.Where(s => s.Versao < 4));
+            using (var conexao = banco.AbrirConexao())
+            {
+                conexao.Execute("INSERT INTO Ciclo (Nome, Atual, CriadoEm) VALUES ('Sprint 1', 1, '2026-10-01 08:00:00')");
+                const string inserir = """
+                    INSERT INTO Atividade (Data, TipoId, Descricao, CicloId, CriadoEm, AlteradoEm)
+                    VALUES (@Data, (SELECT MIN(Id) FROM TipoAtividade), @Descricao, (SELECT Id FROM Ciclo), '2026-10-01 08:00:00', '2026-10-01 08:00:00')
+                    """;
+                conexao.Execute(inserir, new[]
+                {
+                    new { Data = ontem, Descricao = "Ontem 1" },
+                    new { Data = hoje, Descricao = "Hoje 1" },
+                    new { Data = hoje, Descricao = "Hoje 2" },
+                    new { Data = ontem, Descricao = "Ontem 2" },
+                });
+            }
+
+            migrador.Executar(scripts);
+
+            using var leitura = banco.AbrirConexao();
+            var linhas = leitura.Query<(string Descricao, long Status, long Ordem)>(
+                "SELECT Descricao, Status, Ordem FROM Atividade").ToDictionary(l => l.Descricao);
+
+            Assert.Equal((long)StatusAtividade.AFazer, linhas["Hoje 1"].Status);
+            Assert.Equal((long)StatusAtividade.AFazer, linhas["Hoje 2"].Status);
+            Assert.Equal((long)StatusAtividade.Concluida, linhas["Ontem 1"].Status);
+            Assert.Equal((long)StatusAtividade.Concluida, linhas["Ontem 2"].Status);
+
+            // Mais recente (maior Id) primeiro dentro do dia, como a listagem mostrava antes.
+            Assert.True(linhas["Hoje 2"].Ordem < linhas["Hoje 1"].Ordem);
+            Assert.True(linhas["Ontem 2"].Ordem < linhas["Ontem 1"].Ordem);
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            try
+            {
+                File.Delete(caminho);
+            }
+            catch (IOException)
+            {
+                // arquivo temporário
+            }
+        }
+    }
 }

@@ -26,7 +26,7 @@ public sealed record OpcaoRegistrado(FiltroRegistrado Valor, string Nome);
 /// <summary>Chip removível que representa um filtro ativo.</summary>
 public sealed record ChipFiltro(string Texto, ICommand Remover);
 
-/// <summary>Opção marcável (projeto, tipo) nos filtros de múltipla escolha.</summary>
+/// <summary>Opção marcável (projeto, tipo, status) nos filtros de múltipla escolha.</summary>
 public partial class OpcaoSelecionavel(int? id, string nome) : ObservableObject
 {
     public int? Id { get; } = id;
@@ -70,6 +70,13 @@ public partial class FiltrosViewModel : ObservableObject
             new(FiltroRegistrado.NaoRegistradas, "Não registradas"),
             new(FiltroRegistrado.Registradas, "Registradas"),
         ];
+        foreach (var status in StatusAtividadeExtensoes.Todos)
+        {
+            var opcao = new OpcaoSelecionavel((int)status, status.Nome());
+            opcao.PropertyChanged += AoMudarOpcao;
+            OpcoesStatus.Add(opcao);
+        }
+
 #pragma warning disable MVVMTK0034 // valores iniciais sem disparar notificações
         _periodo = OpcoesPeriodo[0];
         _registrado = OpcoesRegistrado[0];
@@ -101,6 +108,9 @@ public partial class FiltrosViewModel : ObservableObject
 
     public ObservableCollection<OpcaoSelecionavel> OpcoesTipo { get; } = [];
 
+    /// <summary>A fazer / Executando / Concluída (fixas).</summary>
+    public ObservableCollection<OpcaoSelecionavel> OpcoesStatus { get; } = [];
+
     public ObservableCollection<ChipFiltro> Chips { get; } = [];
 
     [ObservableProperty]
@@ -128,6 +138,8 @@ public partial class FiltrosViewModel : ObservableObject
 
     public string ResumoTipos => Resumo("Tipo", OpcoesTipo);
 
+    public string ResumoStatus => Resumo("Status", OpcoesStatus);
+
     /// <summary>Verdadeiro quando só o filtro padrão (ciclo atual) está aplicado.</summary>
     public bool EhPadrao =>
         Ciclo?.Id == _idCicloAtual
@@ -135,7 +147,8 @@ public partial class FiltrosViewModel : ObservableObject
         && Registrado.Valor == FiltroRegistrado.Todos
         && string.IsNullOrWhiteSpace(Texto)
         && !OpcoesProjeto.Any(o => o.Selecionado)
-        && !OpcoesTipo.Any(o => o.Selecionado);
+        && !OpcoesTipo.Any(o => o.Selecionado)
+        && !OpcoesStatus.Any(o => o.Selecionado);
 
     /// <summary>(Re)carrega as opções de ciclo, projeto e tipo, preservando o que estava selecionado.</summary>
     public void Carregar()
@@ -148,6 +161,7 @@ public partial class FiltrosViewModel : ObservableObject
         AtualizarChips();
         OnPropertyChanged(nameof(ResumoProjetos));
         OnPropertyChanged(nameof(ResumoTipos));
+        OnPropertyChanged(nameof(ResumoStatus));
         OnPropertyChanged(nameof(EhPadrao));
     }
 
@@ -200,6 +214,7 @@ public partial class FiltrosViewModel : ObservableObject
             TipoIds = OpcoesTipo.Where(o => o.Selecionado && o.Id is not null).Select(o => o.Id!.Value).ToList(),
             ProjetoIds = OpcoesProjeto.Where(o => o.Selecionado && o.Id is not null).Select(o => o.Id!.Value).ToList(),
             IncluirGeral = OpcoesProjeto.Any(o => o.Selecionado && o.Id is null),
+            Status = OpcoesStatus.Where(o => o.Selecionado).Select(o => (StatusAtividade)o.Id!.Value).ToList(),
             Registrado = Registrado.Valor switch
             {
                 FiltroRegistrado.Registradas => true,
@@ -222,7 +237,7 @@ public partial class FiltrosViewModel : ObservableObject
             DataFim = null;
             Registrado = OpcoesRegistrado[0];
             Ciclo = OpcoesCiclo.FirstOrDefault(o => o.Id == _idCicloAtual) ?? OpcoesCiclo.FirstOrDefault();
-            foreach (var opcao in OpcoesProjeto.Concat(OpcoesTipo))
+            foreach (var opcao in OpcoesProjeto.Concat(OpcoesTipo).Concat(OpcoesStatus))
             {
                 opcao.Selecionado = false;
             }
@@ -266,6 +281,11 @@ public partial class FiltrosViewModel : ObservableObject
                 opcao.Selecionado = tipoId is not null
                     ? opcao.Id == tipoId
                     : origem.OpcoesTipo.Any(o => o.Id == opcao.Id && o.Selecionado);
+            }
+
+            foreach (var opcao in OpcoesStatus)
+            {
+                opcao.Selecionado = origem.OpcoesStatus.Any(o => o.Id == opcao.Id && o.Selecionado);
             }
         }
 
@@ -382,6 +402,7 @@ public partial class FiltrosViewModel : ObservableObject
         AtualizarChips();
         OnPropertyChanged(nameof(ResumoProjetos));
         OnPropertyChanged(nameof(ResumoTipos));
+        OnPropertyChanged(nameof(ResumoStatus));
         OnPropertyChanged(nameof(EhPadrao));
         Alterado?.Invoke(this, EventArgs.Empty);
     }
@@ -411,6 +432,11 @@ public partial class FiltrosViewModel : ObservableObject
         foreach (var tipo in OpcoesTipo.Where(o => o.Selecionado))
         {
             Chips.Add(new ChipFiltro($"Tipo: {tipo.Nome}", new RelayCommand(() => tipo.Selecionado = false)));
+        }
+
+        foreach (var status in OpcoesStatus.Where(o => o.Selecionado))
+        {
+            Chips.Add(new ChipFiltro($"Status: {status.Nome}", new RelayCommand(() => status.Selecionado = false)));
         }
 
         if (Registrado.Valor != FiltroRegistrado.Todos)

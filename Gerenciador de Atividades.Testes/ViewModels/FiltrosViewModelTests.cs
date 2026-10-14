@@ -163,4 +163,21 @@ public class FiltrosViewModelTests : IDisposable
         Assert.Empty(filtro.ProjetoIds!);
         Assert.Equal("FSL-123", filtro.Texto);
     }
+
+    [Fact]
+    public void Status_FiltraECriaChip()
+    {
+        var executando = _filtros.OpcoesStatus.Single(o => o.Nome == "Executando");
+
+        executando.Selecionado = true;
+
+        Assert.Equal(new[] { Gerenciador_de_Atividades.Models.StatusAtividade.Executando }, _filtros.CriarFiltro().Status);
+        Assert.Contains(_filtros.Chips, c => c.Texto == "Status: Executando");
+        Assert.Equal("Status: Executando", _filtros.ResumoStatus);
+        Assert.False(_filtros.EhPadrao);
+
+        _filtros.Limpar();
+        Assert.Empty(_filtros.CriarFiltro().Status!);
+        Assert.True(_filtros.EhPadrao);
+    }
 }

@@ -61,4 +61,18 @@ public partial class AtividadeItemViewModel(AtividadeDetalhe modelo) : Observabl
 
     [ObservableProperty]
     private bool _registrado = modelo.Registrado;
+
+    public StatusAtividade Status => Modelo.Status;
+
+    public string StatusNome => Modelo.Status.Nome();
+
+    public bool Executando => Modelo.Status == StatusAtividade.Executando;
+
+    public bool Concluida => Modelo.Status == StatusAtividade.Concluida;
+
+    public bool TemPrevisto => Modelo.TempoPrevistoSegundos is not null;
+
+    /// <summary>Tempo previsto em HH:MM:SS, ou vazio quando não houver.</summary>
+    public string TempoPrevistoFormatado =>
+        Modelo.TempoPrevistoSegundos is int previsto ? Tempo.FormatarHHMMSS(previsto) : string.Empty;
 }

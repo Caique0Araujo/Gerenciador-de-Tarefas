@@ -34,7 +34,10 @@ public interface ICronometroService
     /// <summary>Recupera o cronômetro gravado (ex.: o app foi fechado com ele ligado).</summary>
     void Restaurar();
 
-    /// <summary>Inicia na atividade. Se outro estiver ativo, ele é pausado e o tempo somado.</summary>
+    /// <summary>
+    /// Inicia na atividade e a marca como "Executando". Se outro estiver ativo, ele é pausado e o tempo somado
+    /// (pausar não muda o status).
+    /// </summary>
     void Iniciar(int atividadeId);
 
     /// <summary>Pausa o cronômetro; se <paramref name="somarTempo"/>, soma o tempo à atividade. Retorna os segundos somados.</summary>
@@ -129,6 +132,7 @@ public class CronometroService : ICronometroService
 
         var inicio = Agora;
         _repositorio.Salvar(atividadeId, inicio);
+        _atividades.DefinirStatus([atividadeId], StatusAtividade.Executando);
         DefinirEstado(atividade.Id, atividade.Descricao, inicio);
         Log.Info($"Cronômetro iniciado na atividade {atividadeId}.");
     }

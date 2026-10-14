@@ -15,6 +15,7 @@ public partial class AtividadeFormViewModel : ObservableObject
     [
         nameof(Data), nameof(Tipo), nameof(Projeto), nameof(Descricao), nameof(TempoTexto),
         nameof(MinutosTexto), nameof(Ciclo), nameof(Registrado), nameof(Observacoes),
+        nameof(TempoPrevistoTexto), nameof(Status),
     ];
 
     private readonly Atividade _original;
@@ -22,6 +23,9 @@ public partial class AtividadeFormViewModel : ObservableObject
     private bool _sincronizandoTempo;
     private bool _ajusteAutomatico;
     private bool _projetoEscolhidoManualmente;
+    private bool _statusEscolhidoManualmente;
+    private bool _ajusteStatus;
+    private bool _formatandoPrevisto;
 
     public AtividadeFormViewModel(
         Atividade atividade,
@@ -46,6 +50,8 @@ public partial class AtividadeFormViewModel : ObservableObject
         Ciclo = Ciclos.FirstOrDefault(c => c.Id == atividade.CicloId);
         Registrado = atividade.Registrado;
         Observacoes = atividade.Observacoes;
+        Status = atividade.Status;
+        DefinirPrevisto(atividade.TempoPrevistoSegundos);
 
         _carregando = false;
     }
@@ -70,6 +76,11 @@ public partial class AtividadeFormViewModel : ObservableObject
     public bool Alterado { get; private set; }
 
     public int DuracaoSegundos { get; private set; }
+
+    /// <summary>Tempo previsto interpretado (nulo = sem previsão).</summary>
+    public int? TempoPrevistoSegundos { get; private set; }
+
+    public IReadOnlyList<OpcaoStatus> OpcoesStatus => StatusAtividadeExtensoes.Opcoes;
 
     [ObservableProperty]
     private DateTime? _data;
@@ -101,6 +112,17 @@ public partial class AtividadeFormViewModel : ObservableObject
 
     [ObservableProperty]
     private string? _erroTempo;
+
+    /// <summary>Estimativa opcional (só referência). Vazio = sem previsão.</summary>
+    [ObservableProperty]
+    private string _tempoPrevistoTexto = string.Empty;
+
+    [ObservableProperty]
+    private string? _erroPrevisto;
+
+    /// <summary>Em atividade nova, acompanha o tempo (com tempo = Concluída; sem = A fazer) até o usuário escolher.</summary>
+    [ObservableProperty]
+    private StatusAtividade _status;
 
     [ObservableProperty]
     private string? _erro;
@@ -170,6 +192,37 @@ public partial class AtividadeFormViewModel : ObservableObject
         }
     }
 
+    partial void OnStatusChanged(StatusAtividade value)
+    {
+        if (!_carregando && !_ajusteStatus)
+        {
+            _statusEscolhidoManualmente = true;
+        }
+    }
+
+    partial void OnTempoPrevistoTextoChanged(string value)
+    {
+        if (_formatandoPrevisto)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            ErroPrevisto = null;
+            TempoPrevistoSegundos = null;
+        }
+        else if (Tempo.TryParse(value, out var segundos))
+        {
+            ErroPrevisto = null;
+            DefinirPrevisto(segundos);
+        }
+        else
+        {
+            ErroPrevisto = "Tempo previsto inválido. Exemplos: 2h, 1:30 ou 90 (minutos). Deixe vazio se não houver.";
+        }
+    }
+
     partial void OnTempoTextoChanged(string value) => AoDigitarTempo(value, ehMinutos: false);
 
     partial void OnMinutosTextoChanged(string value) => AoDigitarTempo(value, ehMinutos: true);
@@ -197,6 +250,7 @@ public partial class AtividadeFormViewModel : ObservableObject
         Erro = Data is null ? "Informe a data."
             : string.IsNullOrWhiteSpace(Descricao) ? "Informe a descrição da atividade."
             : ErroTempo is not null ? ErroTempo
+            : ErroPrevisto is not null ? ErroPrevisto
             : Tipo is null ? "Escolha o tipo da atividade."
             : ProjetoHabilitado && Projeto is null ? $"O tipo \"{Tipo.Nome}\" exige um projeto."
             : Ciclo is null ? "Escolha o ciclo."
@@ -217,6 +271,9 @@ public partial class AtividadeFormViewModel : ObservableObject
         Registrado = Registrado,
         DataRegistro = Registrado ? _original.DataRegistro : null,
         Observacoes = string.IsNullOrWhiteSpace(Observacoes) ? null : Observacoes.Trim(),
+        TempoPrevistoSegundos = TempoPrevistoSegundos,
+        Status = Status,
+        Ordem = _original.Ordem,
         CriadoEm = _original.CriadoEm,
     };
 
@@ -246,12 +303,46 @@ public partial class AtividadeFormViewModel : ObservableObject
             ErroTempo = null;
             Erro = null;
             DefinirDuracao(segundos);
+            AjustarStatusPeloTempo();
         }
         else
         {
             ErroTempo = ehMinutos
                 ? "Minutos inválidos. Use um número (ex.: 272) ou um tempo como 4h 32m."
                 : "Tempo inválido. Exemplos: 4h 32m, 4:32, 1,5h ou 272 (minutos).";
+        }
+    }
+
+    /// <summary>Atividade nova: criada com tempo nasce Concluída; sem tempo, A fazer (até o usuário escolher o status).</summary>
+    private void AjustarStatusPeloTempo()
+    {
+        if (!EhNova || _statusEscolhidoManualmente || Status == StatusAtividade.Executando)
+        {
+            return;
+        }
+
+        _ajusteStatus = true;
+        try
+        {
+            Status = DuracaoSegundos > 0 ? StatusAtividade.Concluida : StatusAtividade.AFazer;
+        }
+        finally
+        {
+            _ajusteStatus = false;
+        }
+    }
+
+    private void DefinirPrevisto(int? segundos)
+    {
+        TempoPrevistoSegundos = segundos;
+        _formatandoPrevisto = true;
+        try
+        {
+            TempoPrevistoTexto = segundos is int s ? Tempo.FormatarHHMMSS(s) : string.Empty;
+        }
+        finally
+        {
+            _formatandoPrevisto = false;
         }
     }
 

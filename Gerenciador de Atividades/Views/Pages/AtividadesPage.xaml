@@ -61,6 +61,45 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+
+        <!--  Status: etiqueta discreta (contorno + bolinha), para não competir com as etiquetas coloridas de tipo/projeto  -->
+        <DataTemplate x:Key="EtiquetaStatus" DataType="{x:Type vm:AtividadeItemViewModel}">
+            <Border
+                x:Name="Caixa"
+                Padding="8,1,10,1"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Center"
+                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="10">
+                <StackPanel Orientation="Horizontal">
+                    <Ellipse
+                        x:Name="Bolinha"
+                        Width="7"
+                        Height="7"
+                        Margin="0,0,6,0"
+                        VerticalAlignment="Center"
+                        Fill="{DynamicResource TextFillColorTertiaryBrush}" />
+                    <TextBlock
+                        x:Name="Texto"
+                        VerticalAlignment="Center"
+                        FontSize="12"
+                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                        Text="{Binding StatusNome}" />
+                </StackPanel>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Executando}" Value="True">
+                    <Setter TargetName="Bolinha" Property="Fill" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                    <Setter TargetName="Caixa" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                    <Setter TargetName="Texto" Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                    <Setter TargetName="Texto" Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Concluida}" Value="True">
+                    <Setter TargetName="Bolinha" Property="Fill" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
     </Page.Resources>
 
     <Grid Margin="0,0,0,16">
@@ -121,6 +160,7 @@
             VirtualizingPanel.ScrollUnit="Pixel"
             VirtualizingPanel.VirtualizationMode="Recycling">
 
+            <!--  Ctrl+Enter (concluir) e Alt+↑/↓ (mover) ficam no PreviewKeyDown: o DataGrid usa Enter e as setas.  -->
             <ui:DataGrid.InputBindings>
                 <KeyBinding
                     Key="D"
@@ -169,6 +209,36 @@
                     </MenuItem>
                     <Separator />
                     <MenuItem
+                        Command="{Binding ViewModel.ConcluirCommand, Mode=OneTime}"
+                        Header="Concluir"
+                        InputGestureText="Ctrl+Enter">
+                        <MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="TaskListSquareLtr24" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem Header="Status">
+                        <MenuItem Command="{Binding ViewModel.MarcarAFazerCommand, Mode=OneTime}" Header="A fazer" />
+                        <MenuItem Command="{Binding ViewModel.MarcarExecutandoCommand, Mode=OneTime}" Header="Executando" />
+                        <MenuItem Command="{Binding ViewModel.ConcluirCommand, Mode=OneTime}" Header="Concluída" />
+                    </MenuItem>
+                    <MenuItem
+                        Command="{Binding ViewModel.MoverParaCimaCommand, Mode=OneTime}"
+                        Header="Mover para cima"
+                        InputGestureText="Alt+↑">
+                        <MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="ArrowUp24" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <MenuItem
+                        Command="{Binding ViewModel.MoverParaBaixoCommand, Mode=OneTime}"
+                        Header="Mover para baixo"
+                        InputGestureText="Alt+↓">
+                        <MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="ArrowDown24" />
+                        </MenuItem.Icon>
+                    </MenuItem>
+                    <Separator />
+                    <MenuItem
                         Command="{Binding ViewModel.MarcarRegistradasCommand, Mode=OneTime}"
                         Header="Marcar como registrada"
                         InputGestureText="Ctrl+R">
@@ -199,6 +269,8 @@
                                         <StackPanel>
                                             <ToggleButton
                                                 x:Name="Alternar"
+                                                HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Stretch"
                                                 Cursor="Hand"
                                                 Focusable="False"
                                                 IsChecked="True">
@@ -229,7 +301,7 @@
                                                                     Text="{Binding Name, Converter={StaticResource DataGrupo}}" />
                                                                 <TextBlock
                                                                     Grid.Column="2"
-                                                                    Margin="0,0,8,0"
+                                                                    Margin="16,0,8,0"
                                                                     VerticalAlignment="Center"
                                                                     FontFamily="Consolas"
                                                                     Foreground="{DynamicResource TextFillColorSecondaryBrush}"
@@ -326,13 +398,26 @@
                     SortMemberPath="Descricao">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate DataType="{x:Type vm:AtividadeItemViewModel}">
-                            <TextBlock
-                                Style="{StaticResource CelulaTexto}"
-                                Text="{Binding Descricao}"
-                                ToolTip="{Binding Descricao}" />
+                            <TextBlock Text="{Binding Descricao}" ToolTip="{Binding Descricao}">
+                                <TextBlock.Style>
+                                    <Style BasedOn="{StaticResource CelulaTexto}" TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Executando}" Value="True">
+                                                <Setter Property="FontWeight" Value="SemiBold" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
+
+                <DataGridTemplateColumn
+                    Width="130"
+                    CellTemplate="{StaticResource EtiquetaStatus}"
+                    Header="Status"
+                    SortMemberPath="Status" />
 
                 <DataGridTextColumn
                     Width="140"
@@ -351,6 +436,15 @@
                         </Style>
                     </DataGridTextColumn.ElementStyle>
                 </DataGridTextColumn>
+
+                <DataGridTextColumn
+                    x:Name="ColunaPrevisto"
+                    Width="140"
+                    Binding="{Binding TempoPrevistoFormatado}"
+                    ElementStyle="{StaticResource CelulaNumero}"
+                    Header="Tempo previsto"
+                    HeaderStyle="{StaticResource CabecalhoDireita}"
+                    SortMemberPath="Modelo.TempoPrevistoSegundos" />
 
                 <DataGridTextColumn
                     Width="100"

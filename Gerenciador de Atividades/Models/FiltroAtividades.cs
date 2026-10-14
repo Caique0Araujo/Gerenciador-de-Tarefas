@@ -20,6 +20,9 @@ public class FiltroAtividades
     /// <summary>Nulo = todos; true = só registradas; false = só não registradas.</summary>
     public bool? Registrado { get; set; }
 
+    /// <summary>Status aceitos; nulo/vazio = todos.</summary>
+    public IReadOnlyCollection<StatusAtividade>? Status { get; set; }
+
     /// <summary>Busca em Descrição e Observações.</summary>
     public string? Texto { get; set; }
 

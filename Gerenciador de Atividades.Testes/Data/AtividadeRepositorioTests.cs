@@ -271,4 +271,118 @@ public class AtividadeRepositorioTests : IDisposable
         Assert.Equal(ultimaDaily.Id, sugestoes[0].Id);
         Assert.Equal("daily", sugestoes[0].Descricao);
     }
+
+    // ---------------- Tempo previsto, status e ordem manual (tarefas 34 e 35) ----------------
+
+    [Fact]
+    public void TempoPrevistoEStatus_SaoGravadosEAtualizados()
+    {
+        var a = new Atividade
+        {
+            Data = new DateOnly(2026, 10, 12),
+            TipoId = _reunioes,
+            Descricao = "Planning",
+            CicloId = _cicloAtual,
+            TempoPrevistoSegundos = 7200,
+            Status = StatusAtividade.AFazer,
+        };
+        _repo.Inserir(a);
+
+        var salvo = _repo.Obter(a.Id)!;
+        Assert.Equal(7200, salvo.TempoPrevistoSegundos);
+        Assert.Equal(StatusAtividade.AFazer, salvo.Status);
+
+        salvo.TempoPrevistoSegundos = null;
+        salvo.Status = StatusAtividade.Concluida;
+        _repo.Atualizar(salvo);
+
+        var atualizado = _repo.Obter(a.Id)!;
+        Assert.Null(atualizado.TempoPrevistoSegundos);
+        Assert.Equal(StatusAtividade.Concluida, atualizado.Status);
+    }
+
+    [Fact]
+    public void DefinirStatus_EFiltroPorStatus()
+    {
+        var a = Nova("A");
+        var b = Nova("B");
+        Nova("C");
+
+        _repo.DefinirStatus([a.Id, b.Id], StatusAtividade.Executando);
+
+        var executando = _repo.Listar(new FiltroAtividades { Status = [StatusAtividade.Executando] });
+        Assert.Equal(new[] { "B", "A" }, executando.Select(x => x.Descricao));
+        Assert.Single(_repo.Listar(new FiltroAtividades { Status = [StatusAtividade.AFazer] }));
+        Assert.Equal(3, _repo.Listar(new FiltroAtividades { Status = [] }).Count);
+    }
+
+    [Fact]
+    public void NovaAtividade_EntraNoTopoDoDia()
+    {
+        var dia = new DateOnly(2026, 10, 12);
+        var primeira = Nova("Primeira", dia);
+        var segunda = Nova("Segunda", dia);
+        Nova("Outro dia", dia.AddDays(-1));
+
+        Assert.Equal(new[] { segunda.Id, primeira.Id }, _repo.ListarIdsDoDia(dia));
+        Assert.Equal(new[] { "Segunda", "Primeira", "Outro dia" }, _repo.Listar(new FiltroAtividades()).Select(x => x.Descricao));
+    }
+
+    [Fact]
+    public void Reordenar_PersisteAOrdemManualDentroDoDia()
+    {
+        var dia = new DateOnly(2026, 10, 12);
+        var a = Nova("A", dia);
+        var b = Nova("B", dia);
+        var c = Nova("C", dia);
+        Nova("Ontem", dia.AddDays(-1));
+
+        _repo.Reordenar([a.Id, c.Id, b.Id]);
+
+        Assert.Equal(new[] { a.Id, c.Id, b.Id }, _repo.ListarIdsDoDia(dia));
+        Assert.Equal(new[] { "A", "C", "B", "Ontem" }, _repo.Listar(new FiltroAtividades()).Select(x => x.Descricao));
+
+        // Uma nova continua entrando no topo.
+        Nova("D", dia);
+        Assert.Equal("D", _repo.Listar(new FiltroAtividades())[0].Descricao);
+    }
+
+    [Fact]
+    public void Atualizar_MudarDeDia_VaiParaOTopoDoNovoDia_MesmoDiaMantemAPosicao()
+    {
+        var hoje = new DateOnly(2026, 10, 12);
+        var ontem = hoje.AddDays(-1);
+        var x = Nova("X", ontem);
+        var a = Nova("A", hoje);
+        var b = Nova("B", hoje);
+
+        _repo.Reordenar([a.Id, b.Id]);
+        var salvoA = _repo.Obter(a.Id)!;
+        salvoA.Descricao = "A editada";
+        _repo.Atualizar(salvoA);
+        Assert.Equal(new[] { a.Id, b.Id }, _repo.ListarIdsDoDia(hoje));
+
+        var salvoX = _repo.Obter(x.Id)!;
+        salvoX.Data = hoje;
+        _repo.Atualizar(salvoX);
+        Assert.Equal(new[] { x.Id, a.Id, b.Id }, _repo.ListarIdsDoDia(hoje));
+    }
+
+    [Fact]
+    public void Restaurar_MantemStatusPrevistoEOrdem()
+    {
+        var dia = new DateOnly(2026, 10, 12);
+        var a = Nova("A", dia);
+        var b = Nova("B", dia);
+        _repo.Reordenar([a.Id, b.Id]);
+        _repo.DefinirStatus([a.Id], StatusAtividade.Executando);
+        var copia = _repo.Obter(a.Id)!;
+
+        _repo.Excluir([a.Id]);
+        _repo.Restaurar(copia);
+
+        var restaurada = _repo.Obter(a.Id)!;
+        Assert.Equal(StatusAtividade.Executando, restaurada.Status);
+        Assert.Equal(new[] { a.Id, b.Id }, _repo.ListarIdsDoDia(dia));
+    }
 }

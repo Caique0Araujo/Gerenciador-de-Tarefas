@@ -31,16 +31,27 @@ public interface IAtividadeRepositorio
 
     /// <summary>Última atividade de cada descrição distinta (para o autocompletar), da mais recente para a mais antiga.</summary>
     List<Atividade> ListarDescricoesRecentes(int limite = 200);
+
+    /// <summary>Ids das atividades do dia, na ordem manual atual (de cima para baixo).</summary>
+    List<int> ListarIdsDoDia(DateOnly data);
+
+    /// <summary>Grava a ordem manual: a posição de cada id na lista vira a sua Ordem.</summary>
+    void Reordenar(IReadOnlyList<int> idsNaNovaOrdem);
+
+    /// <summary>Muda o status das atividades.</summary>
+    void DefinirStatus(IEnumerable<int> ids, StatusAtividade status);
 }
 
 public class AtividadeRepositorio(IBanco banco, TimeProvider relogio) : RepositorioBase(banco, relogio), IAtividadeRepositorio
 {
     private const string Colunas =
-        "Id, Data, TipoId, ProjetoId, Descricao, DuracaoSegundos, CicloId, Registrado, DataRegistro, Observacoes, CriadoEm, AlteradoEm";
+        "Id, Data, TipoId, ProjetoId, Descricao, DuracaoSegundos, CicloId, Registrado, DataRegistro, Observacoes, " +
+        "TempoPrevistoSegundos, Status, Ordem, CriadoEm, AlteradoEm";
 
     private const string SelectDetalhe = """
         SELECT a.Id, a.Data, a.TipoId, a.ProjetoId, a.Descricao, a.DuracaoSegundos, a.CicloId,
-               a.Registrado, a.DataRegistro, a.Observacoes, a.CriadoEm, a.AlteradoEm,
+               a.Registrado, a.DataRegistro, a.Observacoes, a.TempoPrevistoSegundos, a.Status, a.Ordem,
+               a.CriadoEm, a.AlteradoEm,
                t.Nome  AS TipoNome,    t.Cor   AS TipoCor,
                p.Nome  AS ProjetoNome, p.Sigla AS ProjetoSigla, p.Cor AS ProjetoCor,
                c.Nome  AS CicloNome
@@ -102,13 +113,19 @@ public class AtividadeRepositorio(IBanco banco, TimeProvider relogio) : Reposito
             parametros.Add("Registrado", registrado ? 1 : 0);
         }
 
+        if (filtro.Status is { Count: > 0 } status)
+        {
+            sql.AppendLine(" AND a.Status IN @Status");
+            parametros.Add("Status", status.Select(s => (int)s).ToArray());
+        }
+
         if (!string.IsNullOrWhiteSpace(filtro.Texto))
         {
             sql.AppendLine(" AND (a.Descricao LIKE @Texto ESCAPE '\\' OR IFNULL(a.Observacoes, '') LIKE @Texto ESCAPE '\\')");
             parametros.Add("Texto", $"%{EscaparLike(filtro.Texto.Trim())}%");
         }
 
-        sql.AppendLine(" ORDER BY a.Data DESC, a.Id DESC");
+        sql.AppendLine(" ORDER BY a.Data DESC, a.Ordem, a.Id DESC");
 
         using var conexao = AbrirConexao();
         return conexao.Query<AtividadeDetalhe>(sql.ToString(), parametros).ToList();
@@ -128,9 +145,12 @@ public class AtividadeRepositorio(IBanco banco, TimeProvider relogio) : Reposito
         var id = conexao.ExecuteScalar<long>(
             """
             INSERT INTO Atividade (Data, TipoId, ProjetoId, Descricao, DuracaoSegundos, CicloId,
-                                   Registrado, DataRegistro, Observacoes, CriadoEm, AlteradoEm)
+                                   Registrado, DataRegistro, Observacoes, TempoPrevistoSegundos, Status, Ordem,
+                                   CriadoEm, AlteradoEm)
             VALUES (@Data, @TipoId, @ProjetoId, @Descricao, @DuracaoSegundos, @CicloId,
-                    @Registrado, @DataRegistro, @Observacoes, @CriadoEm, @AlteradoEm);
+                    @Registrado, @DataRegistro, @Observacoes, @TempoPrevistoSegundos, @Status,
+                    (SELECT IFNULL(MIN(Ordem), 1) - 1 FROM Atividade WHERE Data = @Data),
+                    @CriadoEm, @AlteradoEm);
             SELECT last_insert_rowid();
             """,
             Parametros(atividade, criadoEm: agora, alteradoEm: agora));
@@ -146,7 +166,8 @@ public class AtividadeRepositorio(IBanco banco, TimeProvider relogio) : Reposito
             $"""
             INSERT INTO Atividade ({Colunas})
             VALUES (@Id, @Data, @TipoId, @ProjetoId, @Descricao, @DuracaoSegundos, @CicloId,
-                    @Registrado, @DataRegistro, @Observacoes, @CriadoEm, @AlteradoEm)
+                    @Registrado, @DataRegistro, @Observacoes, @TempoPrevistoSegundos, @Status, @Ordem,
+                    @CriadoEm, @AlteradoEm)
             """,
             Parametros(
                 atividade,
@@ -160,9 +181,13 @@ public class AtividadeRepositorio(IBanco banco, TimeProvider relogio) : Reposito
         conexao.Execute(
             """
             UPDATE Atividade
-               SET Data = @Data, TipoId = @TipoId, ProjetoId = @ProjetoId, Descricao = @Descricao,
+               SET Ordem = CASE WHEN Data <> @Data
+                                THEN (SELECT IFNULL(MIN(o.Ordem), 1) - 1 FROM Atividade o WHERE o.Data = @Data)
+                                ELSE Ordem END,
+                   Data = @Data, TipoId = @TipoId, ProjetoId = @ProjetoId, Descricao = @Descricao,
                    DuracaoSegundos = @DuracaoSegundos, CicloId = @CicloId, Registrado = @Registrado,
-                   DataRegistro = @DataRegistro, Observacoes = @Observacoes, AlteradoEm = @AlteradoEm
+                   DataRegistro = @DataRegistro, Observacoes = @Observacoes,
+                   TempoPrevistoSegundos = @TempoPrevistoSegundos, Status = @Status, AlteradoEm = @AlteradoEm
              WHERE Id = @Id
             """,
             Parametros(atividade, criadoEm: null, alteradoEm: AgoraTexto()));
@@ -239,6 +264,44 @@ public class AtividadeRepositorio(IBanco banco, TimeProvider relogio) : Reposito
             new { limite }).ToList();
     }
 
+    public List<int> ListarIdsDoDia(DateOnly data)
+    {
+        using var conexao = AbrirConexao();
+        return conexao.Query<int>(
+            "SELECT Id FROM Atividade WHERE Data = @data ORDER BY Ordem, Id DESC",
+            new { data = FormatoBanco.Data(data) }).ToList();
+    }
+
+    public void Reordenar(IReadOnlyList<int> idsNaNovaOrdem)
+    {
+        if (idsNaNovaOrdem.Count == 0)
+        {
+            return;
+        }
+
+        using var conexao = AbrirConexao();
+        using var transacao = conexao.BeginTransaction();
+        conexao.Execute(
+            "UPDATE Atividade SET Ordem = @Ordem WHERE Id = @Id",
+            idsNaNovaOrdem.Select((id, indice) => new { Id = id, Ordem = indice }),
+            transacao);
+        transacao.Commit();
+    }
+
+    public void DefinirStatus(IEnumerable<int> ids, StatusAtividade status)
+    {
+        var lista = ids.ToArray();
+        if (lista.Length == 0)
+        {
+            return;
+        }
+
+        using var conexao = AbrirConexao();
+        conexao.Execute(
+            "UPDATE Atividade SET Status = @status, AlteradoEm = @agora WHERE Id IN @lista AND Status <> @status",
+            new { status = (int)status, agora = AgoraTexto(), lista });
+    }
+
     private static object Parametros(Atividade a, string? criadoEm, string? alteradoEm) => new
     {
         a.Id,
@@ -251,6 +314,9 @@ public class AtividadeRepositorio(IBanco banco, TimeProvider relogio) : Reposito
         Registrado = a.Registrado ? 1 : 0,
         DataRegistro = FormatoBanco.DataHora(a.DataRegistro),
         Observacoes = string.IsNullOrWhiteSpace(a.Observacoes) ? null : a.Observacoes,
+        a.TempoPrevistoSegundos,
+        Status = (int)a.Status,
+        a.Ordem,
         CriadoEm = criadoEm,
         AlteradoEm = alteradoEm,
     };

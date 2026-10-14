@@ -166,4 +166,27 @@ public class CronometroServiceTests : IDisposable
         Assert.Equal(_a2, _cronometro.UltimaAtividadeId);
         Assert.Equal("Planning", _cronometro.UltimaDescricao);
     }
+
+    [Fact]
+    public void Iniciar_MarcaExecutando_EPausarMantemOStatus()
+    {
+        Assert.Equal(StatusAtividade.AFazer, _atividades.Obter(_a2)!.Status);
+
+        _cronometro.Iniciar(_a2);
+        Assert.Equal(StatusAtividade.Executando, _atividades.Obter(_a2)!.Status);
+
+        Avancar(TimeSpan.FromMinutes(5));
+        _cronometro.Pausar();
+        Assert.Equal(StatusAtividade.Executando, _atividades.Obter(_a2)!.Status);
+    }
+
+    [Fact]
+    public void Iniciar_AtividadeConcluida_VoltaParaExecutando()
+    {
+        _atividades.DefinirStatus([_a1], StatusAtividade.Concluida);
+
+        _cronometro.Iniciar(_a1);
+
+        Assert.Equal(StatusAtividade.Executando, _atividades.Obter(_a1)!.Status);
+    }
 }

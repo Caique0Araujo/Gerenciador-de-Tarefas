@@ -25,6 +25,14 @@ public class Atividade
 
     public string? Observacoes { get; set; }
 
+    /// <summary>Estimativa de tempo (opcional, só referência). Nulo = sem previsão.</summary>
+    public int? TempoPrevistoSegundos { get; set; }
+
+    public StatusAtividade Status { get; set; } = StatusAtividade.AFazer;
+
+    /// <summary>Posição dentro do dia (ordem manual/prioridade). Menor = mais acima.</summary>
+    public int Ordem { get; set; }
+
     public DateTime CriadoEm { get; set; }
 
     public DateTime AlteradoEm { get; set; }

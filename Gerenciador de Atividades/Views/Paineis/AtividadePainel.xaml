@@ -156,6 +156,35 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <StackPanel>
+                            <TextBlock Style="{StaticResource RotuloCampo}" Text="Tempo previsto (opcional)" />
+                            <ui:TextBox
+                                FontFamily="Consolas"
+                                PlaceholderText="Ex.: 2h"
+                                Text="{Binding TempoPrevistoTexto, UpdateSourceTrigger=LostFocus}"
+                                ToolTip="Estimativa, só para referência. Aceita 2h, 1:30 ou 90 (minutos). Vazio = sem previsão." />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Style="{StaticResource RotuloCampo}" Text="Status" />
+                            <ComboBox
+                                DisplayMemberPath="Nome"
+                                ItemsSource="{Binding OpcoesStatus, Mode=OneTime}"
+                                SelectedValue="{Binding Status}"
+                                SelectedValuePath="Valor"
+                                ToolTip="Iniciar o cronômetro marca como Executando; Ctrl+Enter na grade conclui." />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock
+                        Style="{StaticResource TextoAviso}"
+                        Text="{Binding ErroPrevisto}"
+                        Visibility="{Binding ErroPrevisto, Converter={StaticResource TextoParaVisibilidade}}" />
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="12" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
                             <TextBlock Style="{StaticResource RotuloCampo}" Text="Data" />
                             <DatePicker SelectedDate="{Binding Data}" />
                         </StackPanel>

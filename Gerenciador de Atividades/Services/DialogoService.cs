@@ -113,6 +113,8 @@ public class DialogoService(IContentDialogService dialogos) : IDialogoService
         ("Ctrl+Z", "Desfazer a última exclusão"),
         ("Ctrl+R", "Marcar/desmarcar como registradas"),
         ("Ctrl+T", "Iniciar/pausar o cronômetro da selecionada"),
+        ("Ctrl+Enter", "Concluir a selecionada (pausa o cronômetro se estiver nela)"),
+        ("Alt+↑ / Alt+↓", "Mover a atividade para cima/baixo no dia"),
         ("Ctrl+F", "Buscar na listagem"),
         ("Ctrl+Shift+D", "Resumo para a daily"),
         ("F1", "Mostrar esta lista"),

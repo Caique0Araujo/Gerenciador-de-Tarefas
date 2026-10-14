@@ -11,7 +11,7 @@
     mc:Ignorable="d">
 
     <UserControl.Resources>
-        <!--  Itens marcáveis dos menus de múltipla escolha (projeto, tipo)  -->
+        <!--  Itens marcáveis dos menus de múltipla escolha (projeto, tipo, status)  -->
         <Style x:Key="ItemMarcavel" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
             <Setter Property="Header" Value="{Binding Nome}" />
             <Setter Property="IsCheckable" Value="True" />
@@ -86,6 +86,18 @@
                         DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"
                         ItemContainerStyle="{StaticResource ItemMarcavel}"
                         ItemsSource="{Binding OpcoesTipo}" />
+                </ui:DropDownButton.Flyout>
+            </ui:DropDownButton>
+
+            <ui:DropDownButton
+                Margin="0,0,8,8"
+                Content="{Binding ResumoStatus}"
+                Icon="{ui:SymbolIcon TaskListSquareLtr24}">
+                <ui:DropDownButton.Flyout>
+                    <ContextMenu
+                        DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"
+                        ItemContainerStyle="{StaticResource ItemMarcavel}"
+                        ItemsSource="{Binding OpcoesStatus}" />
                 </ui:DropDownButton.Flyout>
             </ui:DropDownButton>
 

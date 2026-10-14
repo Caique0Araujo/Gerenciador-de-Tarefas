@@ -76,6 +76,7 @@ public partial class AtividadesViewModel : ViewModelBase
     [NotifyPropertyChangedFor(nameof(TemSelecao), nameof(TextoSelecao))]
     [NotifyCanExecuteChangedFor(nameof(VerTotalAtividadeCommand))]
     [NotifyCanExecuteChangedFor(nameof(ExcluirCommand), nameof(RepetirHojeCommand), nameof(MarcarRegistradasCommand), nameof(DesmarcarRegistradasCommand), nameof(AlternarRegistroSelecionadasCommand))]
+    [NotifyCanExecuteChangedFor(nameof(ConcluirCommand), nameof(MarcarAFazerCommand), nameof(MarcarExecutandoCommand), nameof(MoverParaCimaCommand), nameof(MoverParaBaixoCommand))]
     private int _quantidadeSelecionada;
 
     public bool TemSelecao => QuantidadeSelecionada > 0;
@@ -114,6 +115,10 @@ public partial class AtividadesViewModel : ViewModelBase
 
     [ObservableProperty]
     private bool _temPendentes;
+
+    /// <summary>Alguma atividade da listagem tem tempo previsto (a coluna só aparece nesse caso).</summary>
+    [ObservableProperty]
+    private bool _temPrevisto;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PainelAberto))]
@@ -498,10 +503,11 @@ public partial class AtividadesViewModel : ViewModelBase
             return;
         }
 
-        // Várias: cria todas direto, com tempo zerado.
+        // Várias: cria todas direto, com tempo zerado. Cada nova entra no topo do dia, então cria de baixo para
+        // cima (na ordem exibida) para as cópias manterem a mesma ordem relativa das originais.
         var criadas = new List<Atividade>();
         var ignoradas = 0;
-        foreach (var item in selecao.OrderBy(i => i.Data).ThenBy(i => i.Id))
+        foreach (var item in selecao.OrderByDescending(i => Itens.IndexOf(i)))
         {
             var copia = _servico.CriarCopiaParaHoje(item.Modelo, out var aviso);
             if (aviso is not null || _servico.Validar(copia) is not null)
@@ -533,6 +539,121 @@ public partial class AtividadesViewModel : ViewModelBase
         else
         {
             _notificacao.Aviso("Nenhuma atividade foi criada: os tipos ou projetos estão desativados.");
+        }
+    }
+
+    // ---------------- Status ----------------
+
+    /// <summary>Ctrl+Enter: marca como Concluída; se o cronômetro estiver nela, pausa e soma o tempo antes.</summary>
+    [RelayCommand(CanExecute = nameof(TemSelecao))]
+    private async Task Concluir()
+    {
+        var selecao = Selecao();
+        if (selecao.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            if (_cronometro.AtividadeId is int cronometrada && selecao.Any(i => i.Id == cronometrada))
+            {
+                await _fluxoCronometro.PausarAsync();
+                if (_cronometro.AtividadeId == cronometrada)
+                {
+                    return; // o usuário cancelou a pausa
+                }
+            }
+
+            await DefinirStatusAsync(selecao, StatusAtividade.Concluida);
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha ao concluir atividade.", ex);
+            _notificacao.Erro($"Não foi possível concluir: {ex.Message}");
+        }
+    }
+
+    [RelayCommand(CanExecute = nameof(TemSelecao))]
+    private Task MarcarAFazer() => DefinirStatusAsync(Selecao(), StatusAtividade.AFazer);
+
+    [RelayCommand(CanExecute = nameof(TemSelecao))]
+    private Task MarcarExecutando() => DefinirStatusAsync(Selecao(), StatusAtividade.Executando);
+
+    private async Task DefinirStatusAsync(IReadOnlyList<AtividadeItemViewModel> itens, StatusAtividade status)
+    {
+        if (itens.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            _atividades.DefinirStatus(itens.Select(i => i.Id), status);
+            NotificarAlteracao();
+            if (itens.Count > 1)
+            {
+                _notificacao.Sucesso($"{itens.Count} atividades marcadas como \"{status.Nome()}\".");
+            }
+
+            await RecarregarAsync(Selecionada?.Id ?? itens[0].Id);
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha ao alterar status.", ex);
+            _notificacao.Erro($"Não foi possível alterar o status: {ex.Message}");
+        }
+    }
+
+    // ---------------- Ordem manual (prioridade) ----------------
+
+    /// <summary>Alt+↑: sobe a atividade uma posição dentro do dia.</summary>
+    [RelayCommand(CanExecute = nameof(TemSelecao))]
+    private Task MoverParaCima() => MoverAsync(-1);
+
+    /// <summary>Alt+↓: desce a atividade uma posição dentro do dia.</summary>
+    [RelayCommand(CanExecute = nameof(TemSelecao))]
+    private Task MoverParaBaixo() => MoverAsync(+1);
+
+    /// <summary>
+    /// Troca a atividade selecionada de lugar com a vizinha visível do mesmo dia e grava a nova ordem.
+    /// Retorna verdadeiro se a ordem mudou.
+    /// </summary>
+    public async Task<bool> MoverAsync(int direcao)
+    {
+        var item = Selecionada ?? Selecao().FirstOrDefault();
+        if (item is null)
+        {
+            return false;
+        }
+
+        // Itens está sempre na ordem manual (a ordenação por coluna é só da visão).
+        var indice = Itens.IndexOf(item);
+        var vizinhoIndice = indice + Math.Sign(direcao);
+        if (indice < 0 || vizinhoIndice < 0 || vizinhoIndice >= Itens.Count || Itens[vizinhoIndice].Data != item.Data)
+        {
+            return false; // já é a primeira/última do dia
+        }
+
+        try
+        {
+            var ordemDoDia = _atividades.ListarIdsDoDia(item.Data);
+            var nova = OrdemManual.Mover(ordemDoDia, item.Id, Itens[vizinhoIndice].Id, depois: direcao > 0);
+            if (nova is null)
+            {
+                return false;
+            }
+
+            _atividades.Reordenar(nova);
+            NotificarAlteracao();
+            await RecarregarAsync(item.Id);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha ao reordenar atividades.", ex);
+            _notificacao.Erro($"Não foi possível mudar a ordem: {ex.Message}");
+            return false;
         }
     }
 
@@ -667,11 +788,12 @@ public partial class AtividadesViewModel : ViewModelBase
         ResumoTotal = $"Total {Tempo.FormatarHHMMSS(total)} ({Tempo.MinutosArredondados(total):N0} min)";
         ResumoPendente = $"Não registrado {Tempo.FormatarHHMMSS(pendente)}";
         TemPendentes = pendente > 0;
+        TemPrevisto = Itens.Any(i => i.TemPrevisto);
     }
 
     private static ICollectionView CriarVisao(List<AtividadeItemViewModel> itens)
     {
-        // A lista já vem ordenada do banco (data mais recente primeiro); agrupa por dia.
+        // A lista já vem ordenada do banco (data mais recente primeiro e, no dia, a ordem manual); agrupa por dia.
         var visao = new ListCollectionView(itens);
         visao.GroupDescriptions.Add(new PropertyGroupDescription(nameof(AtividadeItemViewModel.Data)));
         return visao;

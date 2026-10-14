@@ -61,6 +61,15 @@ A especificação completa está no [`CLAUDE.md`](../CLAUDE.md); cada tarefa ref
 | 29 | [Modelo do resumo da daily configurável](29-modelo-resumo.md) | 17, 20 | ⬜ |
 | 30 | [Empacotamento e publicação](30-publicacao.md) | 21 | 🔎 |
 
+### Fase 2 – Backlog do uso (anotações de 13/10/2026)
+
+| # | Tarefa | Depende de | Status |
+|---|---|---|---|
+| 33 | [[Bug] Só a coluna Descrição aparece ao abrir o app](33-bug-listagem-incompleta.md) | — | ✅ |
+| 34 | [Tempo previsto (opcional) por atividade](34-tempo-previsto.md) | 21 | 🔎 |
+| 35 | [Ordem manual (prioridade) e status (com "Executando" automático)](35-prioridade-e-status.md) | 22 | 🔎 |
+| 36 | [Copiar minutos e descrição direto da listagem](36-copiar-minutos-e-descricao.md) | 09, 35 | ⬜ |
+
 ### Fase 3 – Extras
 
 | # | Tarefa | Depende de | Status |

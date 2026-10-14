@@ -197,4 +197,73 @@ public class AtividadeFormViewModelTests
         Assert.True(f.Validar());
         Assert.Equal("FSL-123", f.CriarAtividade().Descricao);
     }
+
+    // ---------------- Tempo previsto e status (tarefas 34 e 35) ----------------
+
+    [Theory]
+    [InlineData("2h", 7200, "02:00:00")]
+    [InlineData("1:30", 5400, "01:30:00")]
+    [InlineData("90", 5400, "01:30:00")]
+    public void TempoPrevisto_InterpretaEFormata(string digitado, int segundos, string formatado)
+    {
+        var f = Criar();
+
+        f.TempoPrevistoTexto = digitado;
+
+        Assert.Equal(segundos, f.TempoPrevistoSegundos);
+        Assert.Equal(formatado, f.TempoPrevistoTexto);
+        Assert.Null(f.ErroPrevisto);
+        Assert.Equal(segundos, f.CriarAtividade().TempoPrevistoSegundos);
+    }
+
+    [Fact]
+    public void TempoPrevisto_VazioEhSemPrevisao_InvalidoMostraErro()
+    {
+        var f = Criar(new Atividade { Data = new DateOnly(2026, 10, 12), TipoId = Reunioes.Id, CicloId = Sprint.Id, Descricao = "Daily", TempoPrevistoSegundos = 3600 });
+        Assert.Equal("01:00:00", f.TempoPrevistoTexto);
+
+        f.TempoPrevistoTexto = "  ";
+        Assert.Null(f.TempoPrevistoSegundos);
+        Assert.Null(f.CriarAtividade().TempoPrevistoSegundos);
+
+        f.TempoPrevistoTexto = "abc";
+        Assert.NotNull(f.ErroPrevisto);
+        Assert.False(f.Validar());
+    }
+
+    [Fact]
+    public void Nova_ComTempoViraConcluida_SemTempoVoltaAFazer()
+    {
+        var f = Criar();
+        Assert.Equal(StatusAtividade.AFazer, f.Status);
+
+        f.TempoTexto = "30m";
+        Assert.Equal(StatusAtividade.Concluida, f.Status);
+
+        f.TempoTexto = "0";
+        Assert.Equal(StatusAtividade.AFazer, f.Status);
+    }
+
+    [Fact]
+    public void Nova_StatusEscolhidoAMao_NaoMudaMaisPeloTempo()
+    {
+        var f = Criar();
+
+        f.Status = StatusAtividade.Executando;
+        f.TempoTexto = "30m";
+
+        Assert.Equal(StatusAtividade.Executando, f.Status);
+        Assert.Equal(StatusAtividade.Executando, f.CriarAtividade().Status);
+    }
+
+    [Fact]
+    public void Edicao_MudarTempo_NaoAlteraStatus_EPreservaOrdem()
+    {
+        var f = Criar(new Atividade { Id = 7, Data = new DateOnly(2026, 10, 12), TipoId = Reunioes.Id, CicloId = Sprint.Id, Descricao = "Daily", Status = StatusAtividade.AFazer, Ordem = -3 });
+
+        f.TempoTexto = "1h";
+
+        Assert.Equal(StatusAtividade.AFazer, f.Status);
+        Assert.Equal(-3, f.CriarAtividade().Ordem);
+    }
 }

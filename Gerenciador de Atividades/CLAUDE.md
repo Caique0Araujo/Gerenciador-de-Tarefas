@@ -49,6 +49,9 @@ Prioridades, nesta ordem:
 | `Registrado` | bool | sim | Padrão `false`. |
 | `DataRegistro` | datetime | não | Preenchido automaticamente ao marcar como registrado. |
 | `Observacoes` | texto longo | não | Observações adicionais. |
+| `TempoPrevistoSegundos` | int | não | Estimativa opcional, **só referência** (sem avisos nem destaque ao estourar). Copiada pelo "Repetir hoje". |
+| `Status` | int | sim | 0 = A fazer, 1 = Executando, 2 = Concluída. Nova sem tempo → A fazer; com tempo → Concluída; iniciar o cronômetro → Executando (pausar não muda). Independente de `Registrado`. |
+| `Ordem` | int | sim | Ordem manual dentro do dia (prioridade), interna. Nova atividade entra no topo do dia; Alt+↑/↓ reordena. |
 | `CriadoEm` / `AlteradoEm` | datetime | sim | Auditoria simples. |
 
 **Campos derivados (não gravados no banco, calculados a partir de `DuracaoSegundos`):**
@@ -219,9 +222,11 @@ Tela **"Relatórios"** (aba própria), respeitando os mesmos filtros da listagem
   | `Ctrl+Z` | Desfazer última exclusão |
   | `Ctrl+Shift+S` | Salvar e criar outra |
   | `Ctrl+T` | Iniciar/pausar o cronômetro da selecionada |
+  | `Ctrl+Enter` | Concluir a selecionada (pausa e soma o cronômetro, se estiver nela) |
+  | `Alt+↑` / `Alt+↓` | Mover a atividade para cima/baixo dentro do dia (ordem manual) |
   | `F1` | Lista de atalhos |
 
-  `Ctrl+N`, `Ctrl+Shift+D` e `F1` funcionam em qualquer tela; `Ctrl+D`, `Ctrl+R`, `Ctrl+T`, `Del`, `Enter`/`F2` valem com o foco na grade.
+  `Ctrl+N`, `Ctrl+Shift+D` e `F1` funcionam em qualquer tela; `Ctrl+D`, `Ctrl+R`, `Ctrl+T`, `Ctrl+Enter`, `Alt+↑/↓`, `Del`, `Enter`/`F2` valem com o foco na grade.
 
 - **Tema claro/escuro** [MVP], seguindo o tema do Windows por padrão.
 - **Importar da planilha atual** (CSV/Excel) [V2], para não perder o histórico.

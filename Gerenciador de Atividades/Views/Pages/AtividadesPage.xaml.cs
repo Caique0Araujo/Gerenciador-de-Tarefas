@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using Gerenciador_de_Atividades.ViewModels.Pages;
 using Wpf.Ui.Abstractions.Controls;
 
@@ -29,11 +30,89 @@ public partial class AtividadesPage : INavigableView<AtividadesViewModel>
                 AtualizarColunaCiclo();
             }
         };
-        AtualizarColunaCiclo();
+
+        ViewModel.PropertyChanged += (_, e) =>
+        {
+            switch (e.PropertyName)
+            {
+                // A coluna "Tempo previsto" só aparece quando alguma atividade da listagem tem previsão.
+                case nameof(ViewModel.TemPrevisto):
+                    AtualizarColunaPrevisto();
+                    break;
+
+                // Nova visão = ordem manual de novo: limpa as setinhas de ordenação dos cabeçalhos.
+                case nameof(ViewModel.ItensView):
+                    foreach (var coluna in Grade.Columns)
+                    {
+                        coluna.SortDirection = null;
+                    }
+
+                    break;
+            }
+        };
+
+        // Só mexe nas colunas com a grade carregada (ver AtualizarColunaCiclo) e garante larguras corretas ao exibir a página.
+        Grade.Loaded += (_, _) =>
+        {
+            AtualizarColunaCiclo(forcar: true);
+            AtualizarColunaPrevisto(forcar: true);
+            RecalcularLarguras();
+        };
     }
 
-    private void AtualizarColunaCiclo() =>
-        ColunaCiclo.Visibility = ViewModel.Filtros.Ciclo?.Id is null ? Visibility.Visible : Visibility.Collapsed;
+    /// <summary>Mostra/esconde a coluna "Tempo previsto" (mesmo cuidado da coluna Ciclo: só com a grade carregada).</summary>
+    private void AtualizarColunaPrevisto(bool forcar = false)
+    {
+        if (!Grade.IsLoaded)
+        {
+            return; // aplicado no Loaded
+        }
+
+        var visibilidade = ViewModel.TemPrevisto ? Visibility.Visible : Visibility.Collapsed;
+        if (ColunaPrevisto.Visibility == visibilidade && !forcar)
+        {
+            return;
+        }
+
+        ColunaPrevisto.Visibility = visibilidade;
+        RecalcularLarguras();
+    }
+
+    /// <summary>
+    /// Mostra/esconde a coluna Ciclo.
+    /// Bug corrigido (tarefa 33): mudar a visibilidade de uma coluna ANTES de o DataGrid carregar
+    /// (o filtro é preenchido ao navegar para a página, antes do Loaded) deixava as colunas de largura fixa com
+    /// largura zero — só a Descrição aparecia até a grade recarregar. Agora a mudança espera o Loaded e,
+    /// depois de aplicada, as larguras são recalculadas.
+    /// </summary>
+    private void AtualizarColunaCiclo(bool forcar = false)
+    {
+        if (!Grade.IsLoaded)
+        {
+            return; // aplicado no Loaded
+        }
+
+        var visibilidade = ViewModel.Filtros.Ciclo?.Id is null ? Visibility.Visible : Visibility.Collapsed;
+        if (ColunaCiclo.Visibility == visibilidade && !forcar)
+        {
+            return;
+        }
+
+        ColunaCiclo.Visibility = visibilidade;
+        RecalcularLarguras();
+    }
+
+    /// <summary>Reatribui as larguras das colunas para o DataGrid refazer o cálculo (evita colunas com largura zero).</summary>
+    private void RecalcularLarguras() =>
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            foreach (var coluna in Grade.Columns)
+            {
+                var largura = coluna.Width;
+                coluna.Width = new DataGridLength(0);
+                coluna.Width = largura;
+            }
+        });
 
     public AtividadesViewModel ViewModel { get; }
 
@@ -45,9 +124,29 @@ public partial class AtividadesPage : INavigableView<AtividadesViewModel>
         }
     }
 
-    private void AoPressionarTeclaNaGrade(object sender, KeyEventArgs e)
+    private async void AoPressionarTeclaNaGrade(object sender, KeyEventArgs e)
     {
-        if (e.Key is Key.Enter or Key.F2 && Grade.SelectedItem is AtividadeItemViewModel item)
+        // Com Alt, a tecla real vem em SystemKey.
+        var tecla = e.Key == Key.System ? e.SystemKey : e.Key;
+
+        if (tecla is Key.Up or Key.Down && Keyboard.Modifiers == ModifierKeys.Alt)
+        {
+            e.Handled = true;
+            if (await ViewModel.MoverAsync(tecla == Key.Up ? -1 : +1))
+            {
+                FocarLinhaSelecionada();
+            }
+        }
+        else if (tecla == Key.Enter && Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            e.Handled = true;
+            if (ViewModel.ConcluirCommand.CanExecute(null))
+            {
+                await ViewModel.ConcluirCommand.ExecuteAsync(null);
+                FocarLinhaSelecionada();
+            }
+        }
+        else if (e.Key is Key.Enter or Key.F2 && Grade.SelectedItem is AtividadeItemViewModel item)
         {
             ViewModel.EditarCommand.Execute(item);
             e.Handled = true;
@@ -59,15 +158,43 @@ public partial class AtividadesPage : INavigableView<AtividadesViewModel>
         }
     }
 
+    /// <summary>Depois de recarregar a grade, devolve o foco do teclado à linha selecionada (para repetir Alt+↑/↓).</summary>
+    private void FocarLinhaSelecionada() =>
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            if (Grade.SelectedItem is not { } item)
+            {
+                return;
+            }
+
+            Grade.ScrollIntoView(item);
+            Grade.UpdateLayout();
+            if (Grade.ItemContainerGenerator.ContainerFromItem(item) is DataGridRow linha)
+            {
+                linha.Focus();
+            }
+        });
+
     private void AoMudarSelecao(object sender, SelectionChangedEventArgs e) =>
         ViewModel.QuantidadeSelecionada = Grade.SelectedItems.Count;
 
-    /// <summary>Ordena dentro de cada dia: o agrupamento por data (mais recente primeiro) é sempre mantido.</summary>
+    /// <summary>
+    /// Ordena dentro de cada dia: o agrupamento por data (mais recente primeiro) é sempre mantido.
+    /// A ordenação é só da visão; o terceiro clique volta à ordem manual.
+    /// </summary>
     private void AoOrdenar(object sender, DataGridSortingEventArgs e)
     {
         e.Handled = true;
         if (ViewModel.ItensView is not ListCollectionView visao || string.IsNullOrEmpty(e.Column.SortMemberPath))
         {
+            return;
+        }
+
+        // Ciclo do clique: crescente → decrescente → volta à ordem manual.
+        if (e.Column.SortDirection == ListSortDirection.Descending)
+        {
+            visao.SortDescriptions.Clear();
+            e.Column.SortDirection = null;
             return;
         }
 

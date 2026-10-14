@@ -187,4 +187,41 @@ public class AtividadeServiceTests : IDisposable
         Assert.Contains("FalconSL", aviso);
         Assert.Null(copia.ProjetoId);
     }
+
+    [Fact]
+    public void CopiaParaHoje_CopiaOTempoPrevisto_ENasceAFazer()
+    {
+        var origem = _servico.Salvar(new Atividade
+        {
+            Data = new DateOnly(2026, 10, 9),
+            TipoId = _reunioes.Id,
+            CicloId = _cicloAtual,
+            Descricao = "Refinamento",
+            DuracaoSegundos = 3600,
+            TempoPrevistoSegundos = 5400,
+            Status = StatusAtividade.Concluida,
+        });
+
+        var copia = _servico.CriarCopiaParaHoje(origem, out _);
+
+        Assert.Equal(5400, copia.TempoPrevistoSegundos);
+        Assert.Equal(StatusAtividade.AFazer, copia.Status);
+    }
+
+    [Fact]
+    public void CriarNova_NasceAFazer()
+    {
+        Assert.Equal(StatusAtividade.AFazer, _servico.CriarNova().Status);
+    }
+
+    [Fact]
+    public void Validar_TempoPrevistoNegativo_EhInvalido()
+    {
+        var atividade = new Atividade { Data = new DateOnly(2026, 10, 12), TipoId = _reunioes.Id, CicloId = _cicloAtual, Descricao = "Daily", TempoPrevistoSegundos = -1 };
+
+        Assert.Equal("Tempo previsto inválido.", _servico.Validar(atividade));
+
+        atividade.TempoPrevistoSegundos = null;
+        Assert.Null(_servico.Validar(atividade));
+    }
 }

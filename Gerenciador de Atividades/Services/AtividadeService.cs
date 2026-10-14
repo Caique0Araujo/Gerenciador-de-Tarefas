@@ -14,7 +14,7 @@ public interface IAtividadeService
 
     /// <summary>
     /// Cópia de uma atividade para hoje ("Repetir hoje"): mesmo tipo, projeto, descrição e observações;
-    /// data de hoje, ciclo atual, tempo zerado e não registrada. Tipo/projeto desativados não são copiados
+    /// data de hoje, ciclo atual, tempo zerado, "A fazer" e não registrada; o tempo previsto é copiado. Tipo/projeto desativados não são copiados
     /// (o motivo vem em <paramref name="aviso"/>).
     /// </summary>
     Atividade CriarCopiaParaHoje(Atividade origem, out string? aviso);
@@ -48,6 +48,7 @@ public class AtividadeService(
             ProjetoId = tipo?.ExigeProjeto == true ? ultima?.ProjetoId : null,
             CicloId = ciclos.ObterAtual()?.Id ?? 0,
             DuracaoSegundos = 0,
+            Status = StatusAtividade.AFazer,
         };
     }
 
@@ -57,6 +58,7 @@ public class AtividadeService(
         var copia = CriarNova();
         copia.Descricao = origem.Descricao;
         copia.Observacoes = origem.Observacoes;
+        copia.TempoPrevistoSegundos = origem.TempoPrevistoSegundos;
 
         var tipo = tipos.Obter(origem.TipoId);
         if (tipo is { Ativo: true })
@@ -95,6 +97,16 @@ public class AtividadeService(
         if (atividade.DuracaoSegundos is < 0 or > Tempo.MaximoSegundos)
         {
             return "Tempo inválido.";
+        }
+
+        if (atividade.TempoPrevistoSegundos is < 0 or > Tempo.MaximoSegundos)
+        {
+            return "Tempo previsto inválido.";
+        }
+
+        if (!Enum.IsDefined(atividade.Status))
+        {
+            return "Status inválido.";
         }
 
         var tipo = tipos.Obter(atividade.TipoId);
