@@ -89,3 +89,5 @@ duas colunas) ou em duas linhas. Só faz sentido se o sistema oficial aceitar co
 - Sem atalhos novos (decisão do usuário).
 - Ajuste pós-verificação (15/10/2026): na coluna Minutos o botão ficava na borda esquerda da célula e parecia
   pertencer à coluna anterior; agora fica colado à esquerda do número (os dois alinhados à direita).
+- Segundo ajuste (15/10/2026): o botão passou para **depois** do número, com 6px de respiro; o cabeçalho "Minutos"
+  ganhou recuo do tamanho do botão para continuar alinhado com os números (coluna de 110 para 120).

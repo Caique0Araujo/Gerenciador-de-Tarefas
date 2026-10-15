@@ -270,6 +270,14 @@
                         </MenuItem.Icon>
                     </MenuItem>
                     <MenuItem Command="{Binding ViewModel.DesmarcarRegistradasCommand, Mode=OneTime}" Header="Desmarcar registro" />
+                    <MenuItem
+                        Command="{Binding ViewModel.RegistrarNaPlanilhaCommand, Mode=OneTime}"
+                        Header="Registrar na planilha"
+                        Visibility="{Binding ViewModel.MostrarColunaPlanilha, Converter={StaticResource BoolParaVisibilidade}}">
+                        <MenuItem.Icon>
+                            <ui:SymbolIcon Symbol="CloudArrowUp24" />
+                        </MenuItem.Icon>
+                    </MenuItem>
                     <Separator />
                     <MenuItem
                         Command="{Binding ViewModel.ExcluirCommand, Mode=OneTime}"
@@ -495,15 +503,22 @@
                     SortMemberPath="Modelo.TempoPrevistoSegundos" />
 
                 <DataGridTemplateColumn
-                    Width="110"
-                    Header="Minutos"
+                    Width="120"
                     HeaderStyle="{StaticResource CabecalhoDireita}"
                     SortMemberPath="Minutos">
+                    <!--  Recuo do cabeçalho = espaço do botão de copiar, para o título ficar alinhado com os números  -->
+                    <DataGridTemplateColumn.Header>
+                        <TextBlock Margin="0,0,32,0" Text="Minutos" />
+                    </DataGridTemplateColumn.Header>
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate DataType="{x:Type vm:AtividadeItemViewModel}">
-                            <!--  Botão colado ao número (e não na borda esquerda), para não parecer da coluna anterior  -->
+                            <!--
+                                Número e, depois dele, o botão de copiar (com um respiro de 6px). O espaço do botão fica
+                                reservado mesmo escondido, então os números continuam alinhados entre as linhas.
+                            -->
                             <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
-                                <Border Margin="0,0,2,0" Style="{StaticResource AreaBotaoCopiar}">
+                                <TextBlock Style="{StaticResource CelulaNumero}" Text="{Binding Minutos}" />
+                                <Border Margin="6,0,0,0" Style="{StaticResource AreaBotaoCopiar}">
                                     <ui:Button
                                         Width="26"
                                         Height="26"
@@ -519,7 +534,6 @@
                                             Symbol="Copy24" />
                                     </ui:Button>
                                 </Border>
-                                <TextBlock Style="{StaticResource CelulaNumero}" Text="{Binding Minutos}" />
                             </StackPanel>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
@@ -548,6 +562,64 @@
                                 Focusable="False"
                                 IsChecked="{Binding Registrado, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                 ToolTip="Já registrada no sistema oficial? (Ctrl+R nas selecionadas)" />
+                        </DataTemplate>
+                    </DataGridTemplateColumn.CellTemplate>
+                </DataGridTemplateColumn>
+
+                <!--  Registro na planilha do Google (tarefa 37): só aparece com a funcionalidade ligada  -->
+                <DataGridTemplateColumn
+                    x:Name="ColunaPlanilha"
+                    Width="90"
+                    CanUserSort="False"
+                    Header="Planilha"
+                    HeaderStyle="{StaticResource CabecalhoCentro}">
+                    <DataGridTemplateColumn.CellTemplate>
+                        <DataTemplate DataType="{x:Type vm:AtividadeItemViewModel}">
+                            <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <!--  Durante o envio o botão some e o "carregando" aparece no lugar  -->
+                                <Border>
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding EnviandoPlanilha}" Value="True">
+                                                    <Setter Property="Visibility" Value="Hidden" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <ui:Button
+                                        Width="30"
+                                        Height="30"
+                                        Padding="0"
+                                        Appearance="Transparent"
+                                        Command="{Binding DataContext.ViewModel.RegistrarNaPlanilhaCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                        CommandParameter="{Binding}"
+                                        Focusable="False"
+                                        IsEnabled="{Binding PodeRegistrarPlanilha}"
+                                        ToolTip="{Binding DicaPlanilha}"
+                                        ToolTipService.ShowOnDisabled="True">
+                                        <ui:SymbolIcon FontSize="16">
+                                            <ui:SymbolIcon.Style>
+                                                <Style TargetType="ui:SymbolIcon">
+                                                    <Setter Property="Symbol" Value="CloudArrowUp24" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding EnviadaPlanilha}" Value="True">
+                                                            <Setter Property="Symbol" Value="CloudCheckmark24" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </ui:SymbolIcon.Style>
+                                        </ui:SymbolIcon>
+                                    </ui:Button>
+                                </Border>
+                                <ui:ProgressRing
+                                    Width="18"
+                                    Height="18"
+                                    IsIndeterminate="True"
+                                    Visibility="{Binding EnviandoPlanilha, Converter={StaticResource BoolParaVisibilidade}}" />
+                            </Grid>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>

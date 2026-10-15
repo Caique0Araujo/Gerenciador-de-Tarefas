@@ -20,4 +20,10 @@ public static class ChavesConfiguracao
 
     /// <summary>Fechar a janela mantém o app na bandeja do sistema ("1"/"0").</summary>
     public const string FecharParaBandeja = "FecharParaBandeja";
+
+    /// <summary>Registro de atividades em planilhas do Google Sheets ligado ("1"/"0"; padrão desligado).</summary>
+    public const string RegistroPlanilhaAtivo = "RegistroPlanilhaAtivo";
+
+    /// <summary>Marcar a atividade como registrada quando o envio para a planilha der certo ("1"/"0"; padrão ligado).</summary>
+    public const string RegistroPlanilhaMarcaRegistrada = "RegistroPlanilhaMarcaRegistrada";
 }

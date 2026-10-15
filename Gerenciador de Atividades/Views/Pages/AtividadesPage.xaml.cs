@@ -40,6 +40,11 @@ public partial class AtividadesPage : INavigableView<AtividadesViewModel>
                     AtualizarColunaPrevisto();
                     break;
 
+                // A coluna "Planilha" só aparece com o registro em planilhas ligado (tarefa 37).
+                case nameof(ViewModel.MostrarColunaPlanilha):
+                    AtualizarColunaPlanilha();
+                    break;
+
                 // Nova visão = ordem manual de novo: limpa as setinhas de ordenação dos cabeçalhos.
                 case nameof(ViewModel.ItensView):
                     foreach (var coluna in Grade.Columns)
@@ -56,8 +61,27 @@ public partial class AtividadesPage : INavigableView<AtividadesViewModel>
         {
             AtualizarColunaCiclo(forcar: true);
             AtualizarColunaPrevisto(forcar: true);
+            AtualizarColunaPlanilha(forcar: true);
             RecalcularLarguras();
         };
+    }
+
+    /// <summary>Mostra/esconde a coluna "Planilha" (mesmo cuidado da coluna Ciclo: só com a grade carregada).</summary>
+    private void AtualizarColunaPlanilha(bool forcar = false)
+    {
+        if (!Grade.IsLoaded)
+        {
+            return; // aplicado no Loaded
+        }
+
+        var visibilidade = ViewModel.MostrarColunaPlanilha ? Visibility.Visible : Visibility.Collapsed;
+        if (ColunaPlanilha.Visibility == visibilidade && !forcar)
+        {
+            return;
+        }
+
+        ColunaPlanilha.Visibility = visibilidade;
+        RecalcularLarguras();
     }
 
     /// <summary>Mostra/esconde a coluna "Tempo previsto" (mesmo cuidado da coluna Ciclo: só com a grade carregada).</summary>

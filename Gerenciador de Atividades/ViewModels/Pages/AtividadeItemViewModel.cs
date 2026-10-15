@@ -1,5 +1,6 @@
 using Gerenciador_de_Atividades.Helpers;
 using Gerenciador_de_Atividades.Models;
+using Gerenciador_de_Atividades.Services.Planilha;
 
 namespace Gerenciador_de_Atividades.ViewModels.Pages;
 
@@ -75,4 +76,44 @@ public partial class AtividadeItemViewModel(AtividadeDetalhe modelo) : Observabl
     /// <summary>Tempo previsto em HH:MM:SS, ou vazio quando não houver.</summary>
     public string TempoPrevistoFormatado =>
         Modelo.TempoPrevistoSegundos is int previsto ? Tempo.FormatarHHMMSS(previsto) : string.Empty;
+
+    // ---------------- Registro na planilha (tarefa 37) ----------------
+
+    /// <summary>Se o tipo desta atividade tem planilha pronta (preenchido a cada carga da listagem).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PodeRegistrarPlanilha), nameof(DicaPlanilha))]
+    private SituacaoRegistroPlanilha? _situacaoPlanilha;
+
+    /// <summary>Último envio para a planilha, ou nulo se nunca foi enviada.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EnviadaPlanilha), nameof(DicaPlanilha))]
+    private EnvioPlanilha? _ultimoEnvioPlanilha;
+
+    /// <summary>Envio em andamento (mostra o "carregando" no lugar do botão).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PodeRegistrarPlanilha))]
+    private bool _enviandoPlanilha;
+
+    public bool PodeRegistrarPlanilha => SituacaoPlanilha?.PodeEnviar == true && !EnviandoPlanilha;
+
+    public bool EnviadaPlanilha => UltimoEnvioPlanilha is not null;
+
+    public string DicaPlanilha
+    {
+        get
+        {
+            if (SituacaoPlanilha is not { PodeEnviar: true } situacao)
+            {
+                return SituacaoPlanilha?.Dica ?? string.Empty;
+            }
+
+            if (UltimoEnvioPlanilha is not { } envio)
+            {
+                return situacao.Dica;
+            }
+
+            var linha = envio.Linha is int l ? $", linha {l}" : string.Empty;
+            return $"Já registrada em \"{envio.DestinoNome}\" em {envio.EnviadoEm:dd/MM 'às' HH:mm}{linha}. Clique para enviar de novo.";
+        }
+    }
 }

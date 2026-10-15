@@ -5,6 +5,7 @@ using Gerenciador_de_Atividades.Data;
 using Gerenciador_de_Atividades.Data.Repositorios;
 using Gerenciador_de_Atividades.Helpers;
 using Gerenciador_de_Atividades.Services;
+using Gerenciador_de_Atividades.Services.Planilha;
 using Gerenciador_de_Atividades.ViewModels;
 using Gerenciador_de_Atividades.ViewModels.Pages;
 using Gerenciador_de_Atividades.Views;
@@ -94,6 +95,7 @@ public partial class App : Application
         servicos.AddSingleton<IAtividadeRepositorio, AtividadeRepositorio>();
         servicos.AddSingleton<IConfiguracaoRepositorio, ConfiguracaoRepositorio>();
         servicos.AddSingleton<ICronometroRepositorio, CronometroRepositorio>();
+        servicos.AddSingleton<IDestinoPlanilhaRepositorio, DestinoPlanilhaRepositorio>();
 
         // Serviços da aplicação
         servicos.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
@@ -110,6 +112,8 @@ public partial class App : Application
         servicos.AddSingleton<ITemaService, TemaService>();
         servicos.AddSingleton<IEstadoJanelaService, EstadoJanelaService>();
         servicos.AddSingleton<INotificacaoService, NotificacaoService>();
+        servicos.AddSingleton<IPlanilhaService, PlanilhaAppsScriptService>();
+        servicos.AddSingleton<IRegistroPlanilhaService, RegistroPlanilhaService>();
 
         // Janela principal
         servicos.AddSingleton<MainWindow>();
@@ -131,6 +135,7 @@ public partial class App : Application
         servicos.AddSingleton<CiclosViewModel>();
         servicos.AddSingleton<ConfiguracoesPage>();
         servicos.AddSingleton<ConfiguracoesViewModel>();
+        servicos.AddSingleton<RegistroPlanilhaConfigViewModel>();
     }
 
     private static void ConfigurarCultura()

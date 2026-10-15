@@ -5,6 +5,7 @@ using Gerenciador_de_Atividades.Data.Repositorios;
 using Gerenciador_de_Atividades.Helpers;
 using Gerenciador_de_Atividades.Models;
 using Gerenciador_de_Atividades.Services;
+using Gerenciador_de_Atividades.Services.Planilha;
 
 namespace Gerenciador_de_Atividades.ViewModels.Pages;
 
@@ -24,6 +25,7 @@ public partial class AtividadesViewModel : ViewModelBase
     private readonly IAgrupamentoService _agrupamento;
     private readonly ICronometroService _cronometro;
     private readonly IFluxoCronometroService _fluxoCronometro;
+    private readonly IRegistroPlanilhaService _registroPlanilha;
     private int _versaoCarga;
     private List<Atividade>? _ultimaExclusao;
 
@@ -39,8 +41,10 @@ public partial class AtividadesViewModel : ViewModelBase
         IAgrupamentoService agrupamento,
         ICronometroService cronometro,
         IFluxoCronometroService fluxoCronometro,
+        IRegistroPlanilhaService registroPlanilha,
         IMessenger mensageiro)
     {
+        _registroPlanilha = registroPlanilha;
         _agrupamento = agrupamento;
         _cronometro = cronometro;
         _fluxoCronometro = fluxoCronometro;
@@ -120,6 +124,10 @@ public partial class AtividadesViewModel : ViewModelBase
     [ObservableProperty]
     private bool _temPrevisto;
 
+    /// <summary>Registro em planilhas ligado: mostra a coluna do botão "Registrar na planilha".</summary>
+    [ObservableProperty]
+    private bool _mostrarColunaPlanilha;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PainelAberto))]
     [NotifyCanExecuteChangedFor(nameof(SalvarCommand), nameof(SalvarECriarOutraCommand), nameof(CancelarEdicaoCommand), nameof(CopiarMinutosCommand))]
@@ -150,13 +158,31 @@ public partial class AtividadesViewModel : ViewModelBase
         Carregando = true;
         try
         {
-            var lista = await Task.Run(() => _atividades.Listar(filtro));
+            var (lista, situacoesPlanilha, enviosPlanilha) = await Task.Run(() =>
+            {
+                var atividades = _atividades.Listar(filtro);
+                var situacoes = _registroPlanilha.Ativo ? _registroPlanilha.SituacoesPorTipo() : null;
+                var envios = situacoes is null
+                    ? new Dictionary<int, EnvioPlanilha>()
+                    : _registroPlanilha.UltimosEnvios(atividades.Select(a => a.Id));
+                return (atividades, situacoes, envios);
+            });
             if (versao != _versaoCarga)
             {
                 return; // uma carga mais nova já foi pedida
             }
 
             var itens = lista.Select(a => new AtividadeItemViewModel(a)).ToList();
+            MostrarColunaPlanilha = situacoesPlanilha is not null;
+            if (situacoesPlanilha is not null)
+            {
+                foreach (var linha in itens)
+                {
+                    linha.SituacaoPlanilha = situacoesPlanilha.TryGetValue(linha.Modelo.TipoId, out var situacao) ? situacao : null;
+                    linha.UltimoEnvioPlanilha = enviosPlanilha.TryGetValue(linha.Id, out var envio) ? envio : null;
+                }
+            }
+
             Itens = itens;
             AtualizarCronometroNasLinhas();
             ItensView = CriarVisao(itens);
@@ -595,6 +621,104 @@ public partial class AtividadesViewModel : ViewModelBase
         else
         {
             _notificacao.Aviso("Nenhuma atividade foi criada: os tipos ou projetos estão desativados.");
+        }
+    }
+
+    // ---------------- Registro na planilha (tarefa 37) ----------------
+
+    /// <summary>
+    /// Botão da linha: envia a atividade para a planilha do seu tipo. Pergunta antes se o cronômetro estiver nela
+    /// (pausa e soma), se o tempo estiver zerado ou se ela já foi enviada. Uma por vez.
+    /// </summary>
+    [RelayCommand]
+    private async Task RegistrarNaPlanilha(AtividadeItemViewModel? item)
+    {
+        item ??= Selecionada;
+        if (item is null || item.EnviandoPlanilha)
+        {
+            return;
+        }
+
+        if (item.SituacaoPlanilha is not { PodeEnviar: true } situacao)
+        {
+            _notificacao.Aviso(item.SituacaoPlanilha?.Dica ?? "O registro em planilhas está desligado. " + RegistroPlanilhaService.DicaConfigurar);
+            return;
+        }
+
+        try
+        {
+            if (_cronometro.AtividadeId == item.Id)
+            {
+                var pausar = await _dialogos.ConfirmarAsync(
+                    "Cronômetro ligado",
+                    "O cronômetro está ligado nesta atividade. Pausar (somando o tempo) e registrar na planilha?",
+                    "Pausar e registrar");
+                if (!pausar)
+                {
+                    return;
+                }
+
+                await _fluxoCronometro.PausarAsync();
+                if (_cronometro.AtividadeId == item.Id)
+                {
+                    return; // o usuário cancelou a pausa
+                }
+            }
+
+            var atual = _atividades.Obter(item.Id);
+            if (atual is null)
+            {
+                _notificacao.Aviso("Esta atividade não existe mais.");
+                await RecarregarAsync();
+                return;
+            }
+
+            if (atual.DuracaoSegundos == 0 && !await _dialogos.ConfirmarAsync(
+                    "Tempo zerado",
+                    "Esta atividade está com o tempo zerado. Registrar na planilha mesmo assim?",
+                    "Registrar"))
+            {
+                return;
+            }
+
+            if (item.UltimoEnvioPlanilha is { } envio && !await _dialogos.ConfirmarAsync(
+                    "Já registrada",
+                    $"Esta atividade já foi enviada para \"{envio.DestinoNome}\" em {envio.EnviadoEm:dd/MM 'às' HH:mm}" +
+                    (envio.Linha is int linha ? $" (linha {linha})" : string.Empty) +
+                    ". Enviar de novo vai criar outra linha na planilha.",
+                    "Enviar de novo"))
+            {
+                return;
+            }
+
+            item.EnviandoPlanilha = true;
+            ResultadoRegistroPlanilha resultado;
+            try
+            {
+                resultado = await _registroPlanilha.RegistrarAsync(item.Id);
+            }
+            finally
+            {
+                item.EnviandoPlanilha = false;
+            }
+
+            if (resultado.Sucesso)
+            {
+                _notificacao.Sucesso(
+                    resultado.MarcouRegistrada ? $"{resultado.Mensagem} Marcada como registrada." : resultado.Mensagem,
+                    "Planilha");
+                NotificarAlteracao();
+                await RecarregarAsync(item.Id);
+            }
+            else
+            {
+                _notificacao.Erro(resultado.Mensagem, $"Planilha \"{situacao.Destino?.Nome}\"");
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha ao registrar na planilha.", ex);
+            _notificacao.Erro($"Não foi possível registrar na planilha: {ex.Message}");
         }
     }
 

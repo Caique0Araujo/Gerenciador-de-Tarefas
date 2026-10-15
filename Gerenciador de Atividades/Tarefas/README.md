@@ -69,7 +69,7 @@ A especificação completa está no [`CLAUDE.md`](../CLAUDE.md); cada tarefa ref
 | 34 | [Tempo previsto (opcional) por atividade](34-tempo-previsto.md) | 21 | ✅ |
 | 35 | [Ordem manual (prioridade) e status (com "Executando" automático)](35-prioridade-e-status.md) | 22 | ✅ |
 | 36 | [Copiar minutos e descrição direto da listagem](36-copiar-minutos-e-descricao.md) | 09, 35 | ✅ |
-| 37 | [Registrar atividade em planilhas do Google Sheets (por tipo)](37-registrar-no-google-sheets.md) | 20, 35, 36 | ⬜ |
+| 37 | [Registrar atividade em planilhas do Google Sheets (por tipo)](37-registrar-no-google-sheets.md) | 20, 35, 36 | 🔎 |
 
 ### Fase 3 – Extras
 

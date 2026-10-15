@@ -19,6 +19,12 @@ public interface IConfiguracaoService
 
     /// <summary>Fechar a janela (X) esconde o app na bandeja em vez de encerrar.</summary>
     bool FecharParaBandeja { get; set; }
+
+    /// <summary>Registro em planilhas do Google Sheets ligado (padrão: desligado).</summary>
+    bool RegistroPlanilhaAtivo { get; set; }
+
+    /// <summary>Marcar como registrada quando o envio para a planilha der certo (padrão: ligado).</summary>
+    bool RegistroPlanilhaMarcaRegistrada { get; set; }
 }
 
 public class ConfiguracaoService(IConfiguracaoRepositorio repositorio) : IConfiguracaoService
@@ -78,6 +84,18 @@ public class ConfiguracaoService(IConfiguracaoRepositorio repositorio) : IConfig
     {
         get => LerBool(ChavesConfiguracao.FecharParaBandeja, padrao: false);
         set => repositorio.Definir(ChavesConfiguracao.FecharParaBandeja, value ? "1" : "0");
+    }
+
+    public bool RegistroPlanilhaAtivo
+    {
+        get => LerBool(ChavesConfiguracao.RegistroPlanilhaAtivo, padrao: false);
+        set => repositorio.Definir(ChavesConfiguracao.RegistroPlanilhaAtivo, value ? "1" : "0");
+    }
+
+    public bool RegistroPlanilhaMarcaRegistrada
+    {
+        get => LerBool(ChavesConfiguracao.RegistroPlanilhaMarcaRegistrada, padrao: true);
+        set => repositorio.Definir(ChavesConfiguracao.RegistroPlanilhaMarcaRegistrada, value ? "1" : "0");
     }
 
     private bool LerBool(string chave, bool padrao) => repositorio.Obter(chave) switch

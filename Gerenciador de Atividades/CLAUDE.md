@@ -121,6 +121,14 @@ Uso da sigla no dia a dia:
 ### 3.5 Configurações
 Chave/valor: tema, dias úteis, modelo do resumo da daily, última visão de filtros, etc.
 
+### 3.6 Registro em planilhas (tarefa 37)
+- `DestinoPlanilha`: `Nome` (único), `UrlWebApp` (App da Web do Apps Script), `TokenProtegido` (DPAPI, nunca em texto
+  puro), `Mapeamento` (JSON: aba, coluna de referência, fixos e colunas).
+- `DestinoPlanilhaTipo`: tipo → destino (cada tipo em no máximo um destino; vários tipos podem dividir o mesmo).
+  Excluir o tipo ou o destino remove o vínculo.
+- `EnvioPlanilha`: histórico dos envios bem-sucedidos (`AtividadeId`, `DestinoNome`, `Linha`, `EnviadoEm`), sem chave
+  estrangeira para a atividade (desfazer exclusão mantém o histórico).
+
 ---
 
 ## 4. Funcionalidades
@@ -199,6 +207,19 @@ Tela **"Relatórios"** (aba própria), respeitando os mesmos filtros da listagem
 ### 4.7 Controle de registro [MVP]
 - Marcar/desmarcar "Registrado" direto na grade ou em lote (seleção múltipla → "Marcar como registradas").
 - Indicador sempre visível: **"X h pendentes de registro"** no ciclo atual; clicar aplica o filtro "Não registradas".
+
+### 4.7.1 Registro em planilhas do Google Sheets [V2, opcional]
+- Desligado por padrão. Ligado, a listagem ganha a coluna **Planilha** com um botão por atividade que adiciona uma
+  linha na planilha configurada para o **tipo** da atividade (o projeto não influencia).
+- Independente do checkbox Registrado: marcar à mão não envia; o envio bem-sucedido marca Registrado se a opção
+  "Marcar a atividade como registrada quando o envio der certo" estiver ligada (padrão).
+- Sempre na **próxima linha vazia**: abaixo da última célula com conteúdo visível na coluna de referência, com trava no
+  script contra dois envios na mesma linha. A coluna de referência precisa sair preenchida em todo envio; em planilhas
+  de respostas de formulário, é a do carimbo de data/hora, preenchida com `{Agora}` (`"tipo": "datahora"`).
+- Uma atividade por vez; já enviada → pergunta antes de reenviar; cronômetro ligado nela → pausa e soma antes;
+  tempo zerado → confirma. Falha não marca nada e mostra o motivo.
+- Conexão: script genérico do app (botão "Copiar script", já com o token) publicado como App da Web
+  ("Executar como: Eu", "Qualquer pessoa"). A URL é validada só no formato; "Testar envio" é opcional.
 
 ### 4.8 Cronômetro [V2] — sugestão
 - Botão ▶ em cada atividade (e na atividade em edição) para medir o tempo em tempo real; soma ao `DuracaoSegundos`.

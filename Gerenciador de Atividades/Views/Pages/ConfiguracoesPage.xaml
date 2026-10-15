@@ -176,6 +176,305 @@
         <TextBlock
             Margin="0,16,0,8"
             Style="{StaticResource TextoTituloSecao}"
+            Text="Registro em planilhas" />
+        <Border Margin="{StaticResource EspacoEntreCartoes}" Style="{StaticResource Cartao}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ui:SymbolIcon Style="{StaticResource IconeCartao}" Symbol="Table24" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock FontWeight="SemiBold" Text="Registrar atividades no Google Sheets" />
+                    <TextBlock Style="{StaticResource TextoSecundario}" Text="Mostra na listagem um botão que adiciona uma linha na planilha do tipo da atividade. Cada planilha precisa do script do app publicado como App da Web. Opcional: desligado, nada muda." />
+                </StackPanel>
+                <ui:ToggleSwitch
+                    Grid.Column="2"
+                    Margin="16,0,0,0"
+                    VerticalAlignment="Center"
+                    IsChecked="{Binding ViewModel.Planilhas.Ativo}" />
+            </Grid>
+        </Border>
+
+        <StackPanel Visibility="{Binding ViewModel.Planilhas.Ativo, Converter={StaticResource BoolParaVisibilidade}}">
+            <Border Margin="{StaticResource EspacoEntreCartoes}" Style="{StaticResource Cartao}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <ui:SymbolIcon Style="{StaticResource IconeCartao}" Symbol="CheckmarkCircle24" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                        <CheckBox Content="Marcar a atividade como registrada quando o envio der certo" IsChecked="{Binding ViewModel.Planilhas.MarcaRegistrada}" />
+                        <TextBlock Style="{StaticResource TextoAjuda}" Text="O checkbox &quot;Registrado&quot; da listagem continua funcionando sozinho: marcar à mão não envia nada." />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!--  Lista de planilhas (destinos)  -->
+            <Border Margin="{StaticResource EspacoEntreCartoes}" Style="{StaticResource Cartao}">
+                <StackPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock FontWeight="SemiBold" Text="Planilhas" />
+                            <TextBlock Style="{StaticResource TextoSecundario}" Text="Cada planilha atende um ou mais tipos de atividade; cada tipo vai para uma planilha só." />
+                        </StackPanel>
+                        <ui:Button
+                            Grid.Column="1"
+                            Margin="12,0,0,0"
+                            VerticalAlignment="Center"
+                            Command="{Binding ViewModel.Planilhas.NovoDestinoCommand, Mode=OneTime}"
+                            Content="Nova planilha"
+                            Icon="{ui:SymbolIcon Add24}" />
+                    </Grid>
+
+                    <TextBlock
+                        Margin="0,12,0,0"
+                        Style="{StaticResource TextoAjuda}"
+                        Text="Nenhuma planilha ainda. Clique em &quot;Nova planilha&quot; para configurar a primeira."
+                        Visibility="{Binding ViewModel.Planilhas.SemDestinos, Converter={StaticResource BoolParaVisibilidade}}" />
+
+                    <ItemsControl Margin="0,8,0,0" ItemsSource="{Binding ViewModel.Planilhas.Destinos, Mode=OneTime}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:DestinoResumoViewModel}">
+                                <Border
+                                    Padding="0,10"
+                                    BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
+                                    BorderThickness="0,1,0,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:SymbolIcon
+                                            Margin="0,2,12,0"
+                                            VerticalAlignment="Top"
+                                            FontSize="18">
+                                            <ui:SymbolIcon.Style>
+                                                <Style TargetType="ui:SymbolIcon">
+                                                    <Setter Property="Symbol" Value="Warning24" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource SystemFillColorCautionBrush}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Pronto}" Value="True">
+                                                            <Setter Property="Symbol" Value="CheckmarkCircle24" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </ui:SymbolIcon.Style>
+                                        </ui:SymbolIcon>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock FontWeight="SemiBold" Text="{Binding Nome, Mode=OneWay}" />
+                                            <TextBlock Style="{StaticResource TextoSecundario}">
+                                                <Run Text="Tipos:" />
+                                                <Run Text="{Binding Tipos, Mode=OneWay}" />
+                                            </TextBlock>
+                                            <TextBlock
+                                                Style="{StaticResource TextoAjuda}"
+                                                Text="{Binding Situacao, Mode=OneWay}"
+                                                TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <StackPanel
+                                            Grid.Column="2"
+                                            VerticalAlignment="Center"
+                                            Orientation="Horizontal">
+                                            <ui:Button
+                                                Margin="12,0,0,0"
+                                                Command="{Binding DataContext.ViewModel.Planilhas.EditarDestinoCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                CommandParameter="{Binding}"
+                                                Content="Editar"
+                                                Icon="{ui:SymbolIcon Edit24}" />
+                                            <ui:Button
+                                                Margin="6,0,0,0"
+                                                Appearance="Transparent"
+                                                Command="{Binding DataContext.ViewModel.Planilhas.ExcluirDestinoCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                CommandParameter="{Binding}"
+                                                Icon="{ui:SymbolIcon Delete24}"
+                                                ToolTip="Excluir" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
+
+            <!--  Editor da planilha (nova ou em edição)  -->
+            <Border
+                Margin="{StaticResource EspacoEntreCartoes}"
+                DataContext="{Binding ViewModel.Planilhas.Editor}"
+                Style="{StaticResource Cartao}"
+                Visibility="{Binding DataContext.ViewModel.Planilhas.EditorAberto, RelativeSource={RelativeSource AncestorType=Page}, Converter={StaticResource BoolParaVisibilidade}}">
+                <StackPanel>
+                    <TextBlock
+                        FontSize="16"
+                        FontWeight="SemiBold"
+                        Text="{Binding Titulo, Mode=OneWay}" />
+
+                    <TextBlock Style="{StaticResource TextoAjuda}" TextWrapping="Wrap">
+                        <Run Text="Como configurar: 1) clique em &quot;Copiar script&quot;; 2) na planilha, abra Extensões → Apps Script, apague o que houver, cole e salve; 3) Implantar → Nova implantação → App da Web, &quot;Executar como: Eu&quot; e &quot;Quem pode acessar: Qualquer pessoa&quot;; 4) copie a URL do App da Web para o campo abaixo; 5) ajuste o mapeamento, salve e, se quiser, use &quot;Testar envio&quot;." />
+                    </TextBlock>
+
+                    <TextBlock Style="{StaticResource RotuloCampo}" Text="Nome" />
+                    <ui:TextBox PlaceholderText="Ex.: Lançamento de horas" Text="{Binding Nome, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <TextBlock Style="{StaticResource RotuloCampo}" Text="URL do App da Web" />
+                    <ui:TextBox
+                        FontFamily="Consolas"
+                        PlaceholderText="https://script.google.com/macros/s/…/exec"
+                        Text="{Binding UrlWebApp, UpdateSourceTrigger=PropertyChanged}" />
+
+                    <TextBlock Style="{StaticResource RotuloCampo}" Text="Token secreto" />
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock
+                            Margin="0,0,12,0"
+                            VerticalAlignment="Center"
+                            FontFamily="Consolas"
+                            Text="{Binding TokenResumo, Mode=OneWay}"
+                            ToolTip="O token vai dentro do script; quem não o tiver não consegue gravar na planilha." />
+                        <ui:Button
+                            Margin="0,0,8,0"
+                            Command="{Binding CopiarScriptCommand}"
+                            Content="Copiar script"
+                            Icon="{ui:SymbolIcon Copy24}"
+                            ToolTip="Copia o script do Apps Script já com o token desta planilha" />
+                        <ui:Button
+                            Appearance="Transparent"
+                            Command="{Binding GerarNovoTokenCommand}"
+                            Content="Gerar novo token"
+                            Icon="{ui:SymbolIcon Key24}"
+                            ToolTip="Invalida o token atual: depois de salvar, cole o script de novo na planilha" />
+                    </StackPanel>
+
+                    <TextBlock Style="{StaticResource RotuloCampo}" Text="Tipos de atividade registrados nesta planilha" />
+                    <ItemsControl ItemsSource="{Binding Tipos, Mode=OneWay}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:OpcaoTipoDestino}">
+                                <CheckBox
+                                    Margin="0,0,16,4"
+                                    Content="{Binding Rotulo, Mode=OneWay}"
+                                    IsChecked="{Binding Marcado}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <Grid Margin="0,14,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock
+                            VerticalAlignment="Bottom"
+                            FontWeight="SemiBold"
+                            Text="Mapeamento das colunas (JSON)" />
+                        <ui:HyperlinkButton
+                            Grid.Column="1"
+                            Padding="6,2"
+                            Command="{Binding RestaurarExemploCommand}"
+                            Content="Restaurar exemplo" />
+                    </Grid>
+                    <ui:TextBox
+                        MinHeight="240"
+                        MaxHeight="420"
+                        VerticalContentAlignment="Top"
+                        AcceptsReturn="True"
+                        AcceptsTab="True"
+                        FontFamily="Consolas"
+                        HorizontalScrollBarVisibility="Auto"
+                        Text="{Binding Mapeamento, UpdateSourceTrigger=PropertyChanged}"
+                        TextWrapping="NoWrap"
+                        VerticalScrollBarVisibility="Auto" />
+                    <TextBlock Style="{StaticResource TextoAjuda}" Text="Cada item de &quot;colunas&quot; é uma coluna, a partir da A ({ &quot;valor&quot;: &quot;&quot; } pula uma coluna; &quot;coluna&quot;: &quot;F&quot; manda para uma letra). O valor mistura texto com {Campo}, {Campo:formato} e os seus &quot;fixos&quot;. &quot;tipo&quot;: texto (padrão), numero ou data." />
+
+                    <Expander Margin="0,8,0,0" Header="Campos disponíveis">
+                        <ItemsControl ItemsSource="{Binding DataContext.ViewModel.Planilhas.Campos, RelativeSource={RelativeSource AncestorType=Page}, Mode=OneTime}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,2">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="190" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock FontFamily="Consolas">
+                                            <Run Text="{}{" /><Run Text="{Binding Nome, Mode=OneWay}" /><Run Text="}" />
+                                        </TextBlock>
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            Style="{StaticResource TextoSecundario}"
+                                            Text="{Binding Exemplo, Mode=OneWay}"
+                                            TextWrapping="Wrap" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Expander>
+
+                    <TextBlock Style="{StaticResource RotuloCampo}" Text="{Binding OrigemPrevia, Mode=OneWay}" />
+                    <Border
+                        Padding="12,8"
+                        Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                        CornerRadius="4">
+                        <TextBlock
+                            FontFamily="Consolas"
+                            Text="{Binding Previa, Mode=OneWay}"
+                            TextWrapping="Wrap" />
+                    </Border>
+
+                    <TextBlock
+                        Style="{StaticResource TextoErro}"
+                        Text="{Binding Erro}"
+                        Visibility="{Binding Erro, Converter={StaticResource TextoParaVisibilidade}}" />
+
+                    <Grid Margin="0,16,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal">
+                            <ui:Button
+                                Command="{Binding TestarCommand}"
+                                Content="Testar envio"
+                                Icon="{ui:SymbolIcon PlugConnected24}"
+                                ToolTip="Confere a URL, o token e a aba sem gravar nada na planilha" />
+                            <ui:ProgressRing
+                                Width="18"
+                                Height="18"
+                                Margin="10,0,0,0"
+                                IsIndeterminate="True"
+                                Visibility="{Binding Testando, Converter={StaticResource BoolParaVisibilidade}}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal">
+                            <ui:Button
+                                Margin="0,0,8,0"
+                                Command="{Binding DataContext.ViewModel.Planilhas.CancelarEdicaoCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                Content="Cancelar" />
+                            <ui:Button
+                                Appearance="Primary"
+                                Command="{Binding DataContext.ViewModel.Planilhas.SalvarDestinoCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                Content="Salvar"
+                                Icon="{ui:SymbolIcon Save24}" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
+        <TextBlock
+            Margin="0,16,0,8"
+            Style="{StaticResource TextoTituloSecao}"
             Text="Dados" />
         <Border Margin="{StaticResource EspacoEntreCartoes}" Style="{StaticResource Cartao}">
             <Grid>

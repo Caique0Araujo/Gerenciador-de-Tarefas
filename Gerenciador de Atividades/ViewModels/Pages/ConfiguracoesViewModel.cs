@@ -16,7 +16,7 @@ public partial class OpcaoDiaUtil(DayOfWeek dia, string nome) : ObservableObject
     private bool _marcado;
 }
 
-/// <summary>Preferências: tema, dias úteis, padrão do código do card, opções da daily, dados e versão.</summary>
+/// <summary>Preferências: tema, dias úteis, padrão do código do card, opções da daily, registro em planilhas, dados e versão.</summary>
 public partial class ConfiguracoesViewModel : ViewModelBase
 {
     private readonly ITemaService _tema;
@@ -30,8 +30,10 @@ public partial class ConfiguracoesViewModel : ViewModelBase
         IConfiguracaoService configuracoes,
         IAgrupamentoService agrupamento,
         IBanco banco,
-        INotificacaoService notificacao)
+        INotificacaoService notificacao,
+        RegistroPlanilhaConfigViewModel planilhas)
     {
+        Planilhas = planilhas;
         _tema = tema;
         _configuracoes = configuracoes;
         _agrupamento = agrupamento;
@@ -52,6 +54,9 @@ public partial class ConfiguracoesViewModel : ViewModelBase
             dia.PropertyChanged += (_, _) => SalvarDiasUteis();
         }
     }
+
+    /// <summary>Seção "Registro em planilhas" (tarefa 37).</summary>
+    public RegistroPlanilhaConfigViewModel Planilhas { get; }
 
     public IReadOnlyList<string> OpcoesTema { get; } = ["Sistema (acompanha o Windows)", "Claro", "Escuro"];
 
@@ -112,6 +117,7 @@ public partial class ConfiguracoesViewModel : ViewModelBase
         }
 
         TestarPadrao();
+        Planilhas.Carregar();
     }
 
     partial void OnIndiceTemaChanged(int value)

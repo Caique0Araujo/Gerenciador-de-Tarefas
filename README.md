@@ -19,6 +19,8 @@ somam o tempo investido em cada card.
 - **Cronômetro**: ▶/⏸ em cada atividade, tempo ao vivo na barra superior, sobrevive a fechar o app e avisa se ficou esquecido ligado.
 - **Repetir hoje** (`Ctrl+D`): copia atividades recorrentes com a data de hoje e o tempo zerado.
 - **Controle de registro**: marca o que já foi lançado no sistema oficial, com indicador "HH:MM a registrar".
+- **Registro em planilhas do Google Sheets** (opcional): botão em cada atividade que adiciona uma linha na planilha
+  do tipo dela, com colunas configuráveis em JSON. Veja "Registro em planilhas" abaixo.
 - **Resumo para a daily** (`Ctrl+Shift+D`): o que foi feito no dia útil anterior, agrupado e somado, pronto para copiar.
 - **Relatórios** por atividade, projeto e tipo: atividades com o mesmo código de card (ex.: `FSL-123`) somam numa linha só.
 - **Ícone na bandeja** perto do relógio: nova atividade, daily e pausar/retomar o cronômetro sem abrir a janela; opção de fechar para a bandeja.
@@ -73,6 +75,53 @@ cronômetro (com relógio simulado) e desempenho com 5.000 atividades.
 
 Gera em `Publicacao\<versão>\` o `.exe` **self-contained** (roda sem o .NET instalado), um zip portátil e o instalador.
 Detalhes, opções e problemas comuns: [PUBLICACAO.md](Gerenciador%20de%20Atividades/PUBLICACAO.md).
+
+## Registro em planilhas (Google Sheets)
+
+Opcional, desligado por padrão (Configurações → Registro em planilhas). Cada **planilha** atende um ou mais tipos
+de atividade; o app manda as células prontas para um script publicado na própria planilha (Google Apps Script),
+que grava na **próxima linha vazia** (pela coluna de referência).
+
+1. Configurações → Registro em planilhas → ligue a chave e clique em **Nova planilha**.
+2. Clique em **Copiar script** (ele já leva o token secreto desta planilha).
+3. Na planilha: **Extensões → Apps Script**, apague o que houver, cole e salve.
+4. **Implantar → Nova implantação → App da Web**, com "Executar como: **Eu**" e "Quem pode acessar: **Qualquer pessoa**".
+   Autorize o acesso quando o Google pedir.
+5. Copie a **URL do App da Web** para o campo do app, marque os **tipos** que vão para essa planilha e ajuste o
+   **mapeamento** (a prévia mostra a linha que seria gravada).
+6. Salve e, se quiser, clique em **Testar envio** (confere tudo sem gravar e diz qual é a próxima linha livre).
+
+Na listagem aparece a coluna **Planilha**: ☁ envia, ✓ indica que já foi enviada (enviar de novo pede confirmação).
+Se mudar o script, publique em **Gerenciar implantações → editar → Nova versão** para manter a mesma URL. Se gerar
+um novo token, cole o script de novo.
+
+Mapeamento (exemplo):
+
+```json
+{
+  "aba": "Página1",
+  "colunaReferencia": "A",
+  "fixos": { "Responsavel": "Seu nome" },
+  "colunas": [
+    { "valor": "{Agora}", "tipo": "datahora" },
+    { "valor": "{Data}", "tipo": "data" },
+    { "valor": "{Responsavel}" },
+    { "valor": "{CodigoCard} – {DescricaoSemCodigo}" },
+    { "valor": "{Minutos}", "tipo": "numero" },
+    { "valor": "" },
+    { "valor": "Sprint {Ciclo}" }
+  ]
+}
+```
+
+Cada item de `colunas` é uma coluna a partir da A (`{ "valor": "" }` pula uma; `"coluna": "F"` manda para uma letra).
+Campos: `Agora` (data e hora do envio, como o "Carimbo de data/hora" de planilhas de formulário), `Data`, `DiaSemana`, `Tipo`, `Projeto`, `ProjetoSigla`, `ProjetoRotulo`, `Descricao`, `CodigoCard`,
+`DescricaoSemCodigo`, `Tempo`, `Minutos`, `Horas`, `TempoPrevisto`, `MinutosPrevistos`, `Ciclo`, `Status`,
+`Observacoes` (formatos com `{Data:MM/yyyy}`, `{Horas:0.0}`). `tipo`: `texto` (padrão), `numero`, `data` ou `datahora`.
+
+**Planilha de respostas de um Google Forms:** use a coluna do carimbo de data/hora (normalmente a A) como
+`colunaReferencia`, preenchida com `{ "valor": "{Agora}", "tipo": "datahora" }`; as demais colunas seguem a ordem das
+perguntas.
 
 ## Onde ficam os dados
 
