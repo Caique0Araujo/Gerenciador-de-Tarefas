@@ -501,12 +501,9 @@
                     SortMemberPath="Minutos">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate DataType="{x:Type vm:AtividadeItemViewModel}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <Border Margin="-8,0,0,0" Style="{StaticResource AreaBotaoCopiar}">
+                            <!--  Botão colado ao número (e não na borda esquerda), para não parecer da coluna anterior  -->
+                            <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
+                                <Border Margin="0,0,2,0" Style="{StaticResource AreaBotaoCopiar}">
                                     <ui:Button
                                         Width="26"
                                         Height="26"
@@ -522,11 +519,8 @@
                                             Symbol="Copy24" />
                                     </ui:Button>
                                 </Border>
-                                <TextBlock
-                                    Grid.Column="1"
-                                    Style="{StaticResource CelulaNumero}"
-                                    Text="{Binding Minutos}" />
-                            </Grid>
+                                <TextBlock Style="{StaticResource CelulaNumero}" Text="{Binding Minutos}" />
+                            </StackPanel>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>

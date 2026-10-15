@@ -1,6 +1,6 @@
 # 36 – Copiar minutos e descrição direto da listagem
 
-**Fase:** 2 – Backlog do uso · **Status:** 🔎 Aguardando verificação · **Depende de:** 09, 35 · **Referência:** CLAUDE.md §4.1
+**Fase:** 2 – Backlog do uso · **Status:** ✅ Concluída (verificada pelo usuário em 15/10/2026) · **Depende de:** 09, 35 · **Referência:** CLAUDE.md §4.1
 **Origem:** pedido do usuário em 14/10/2026: *"uma forma fácil de copiar a minutagem e a descrição de cada atividade na listagem, de forma individual"*.
 
 ## Objetivo
@@ -87,3 +87,5 @@ duas colunas) ou em duas linhas. Só faz sentido se o sistema oficial aceitar co
   no 📋 de qualquer uma delas.
 - Menu de contexto: "Copiar descrição" e "Copiar minutos" (mesma regra).
 - Sem atalhos novos (decisão do usuário).
+- Ajuste pós-verificação (15/10/2026): na coluna Minutos o botão ficava na borda esquerda da célula e parecia
+  pertencer à coluna anterior; agora fica colado à esquerda do número (os dois alinhados à direita).
