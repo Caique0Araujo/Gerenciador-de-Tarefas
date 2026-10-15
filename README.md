@@ -76,6 +76,10 @@ cronômetro (com relógio simulado) e desempenho com 5.000 atividades.
 Gera em `Publicacao\<versão>\` o `.exe` **self-contained** (roda sem o .NET instalado), um zip portátil e o instalador.
 Detalhes, opções e problemas comuns: [PUBLICACAO.md](Gerenciador%20de%20Atividades/PUBLICACAO.md).
 
+**Pelo GitHub Actions** (sem usar o computador): envie uma tag de versão (`git tag v1.2.0` e `git push origin v1.2.0`)
+ou rode **Actions → Publicar instalador → Run workflow**. O instalador e o zip saem numa **Release** do repositório.
+Veja "Publicar pelo GitHub Actions" no [PUBLICACAO.md](Gerenciador%20de%20Atividades/PUBLICACAO.md).
+
 ## Registro em planilhas (Google Sheets)
 
 Opcional, desligado por padrão (Configurações → Registro em planilhas). Cada **planilha** atende um ou mais tipos

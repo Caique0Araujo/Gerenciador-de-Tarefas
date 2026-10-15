@@ -38,6 +38,33 @@ O restante deste guia explica o que o script faz por baixo dos panos e como faze
 
 ---
 
+## Publicar pelo GitHub Actions (sem usar o seu computador)
+
+O workflow `.github/workflows/publicar.yml` faz tudo numa máquina Windows do GitHub: roda os testes, executa o
+`publicar.ps1` (com o Inno Setup) e cria uma **Release** com o instalador e o zip portátil para baixar.
+
+**Disparar pela tag de versão** (no terminal, na pasta do repositório, com tudo já commitado e enviado):
+
+```powershell
+git tag v1.2.0
+git push origin v1.2.0
+```
+
+**Disparar na mão:** GitHub → aba **Actions** → **Publicar instalador** → **Run workflow**. Informe a versão (ex.:
+`1.2.0`; vazio usa a do `.csproj`) e deixe marcado "Criar/atualizar a Release". A tag `v1.2.0` é criada sozinha.
+
+Em uns 5 a 10 minutos, os arquivos aparecem em **Releases** (barra lateral do repositório). Também ficam por 5 dias na
+página da execução, em **Artifacts**.
+
+- A versão vem da tag (ou do campo da execução manual) e vale só para o build: o `.csproj` do repositório não é
+  alterado. Para o número aparecer certo também ao rodar pelo Visual Studio, atualize o `<Version>` quando quiser.
+- Se algum teste falhar, nada é publicado (o erro aparece no log da execução, aba Actions).
+- Rodar de novo para uma versão que já tem Release substitui os arquivos dela.
+- Custo: repositório privado no plano Free tem 2.000 minutos/mês de Actions (máquinas Windows gastam mais rápido que
+  Linux); cada publicação leva poucos minutos.
+- Se a criação da Release falhar com erro de permissão: Settings → Actions → General → Workflow permissions →
+  "Read and write permissions".
+
 ## 1. Conceitos (o "nome que você esqueceu")
 
 | Termo | O que significa | Opção |

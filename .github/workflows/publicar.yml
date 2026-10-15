@@ -1,0 +1,152 @@
+# Gera o instalador e o zip portátil numa máquina Windows do GitHub e publica numa Release (tarefa 38).
+#
+# Dispara de dois jeitos:
+#   1. Enviando uma tag de versão:  git tag v1.2.0  &&  git push origin v1.2.0
+#   2. Na mão: aba Actions → "Publicar instalador" → Run workflow (dá para informar a versão).
+#
+# Usa o mesmo publicar.ps1 do computador (testes → publish self-contained → zip → Inno Setup).
+name: Publicar instalador
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      versao:
+        description: 'Versão no formato MAIOR.MENOR.CORREÇÃO (ex.: 1.2.0). Vazio = a versão do .csproj.'
+        required: false
+        type: string
+      criar_release:
+        description: 'Criar/atualizar a Release vX.Y.Z com os arquivos (desmarcado = só o artefato da execução)'
+        required: false
+        type: boolean
+        default: true
+
+# Criar a Release (e a tag, na execução manual) precisa de escrita no conteúdo do repositório.
+permissions:
+  contents: write
+
+# Duas publicações da mesma versão não rodam ao mesmo tempo.
+concurrency:
+  group: publicar-${{ github.ref }}-${{ inputs.versao }}
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    name: Testes, instalador e Release
+    runs-on: windows-latest
+    timeout-minutes: 30
+
+    env:
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+      DOTNET_NOLOGO: '1'
+      NUGET_PACKAGES: ${{ github.workspace }}\.nuget\packages
+
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@v4
+
+      - name: Instalar o .NET 8
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Cache dos pacotes NuGet
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}\.nuget\packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Definir a versão
+        id: versao
+        shell: pwsh
+        env:
+          # Por variável de ambiente (e não direto no script) para o texto digitado não virar código.
+          TIPO_REF: ${{ github.ref_type }}
+          NOME_REF: ${{ github.ref_name }}
+          VERSAO_INFORMADA: ${{ inputs.versao }}
+        run: |
+          if ($env:TIPO_REF -eq 'tag') {
+            $versao = $env:NOME_REF.TrimStart('v')
+          }
+          else {
+            $versao = "$env:VERSAO_INFORMADA".Trim()
+          }
+
+          if (-not $versao) {
+            $csproj = Get-Content -Raw 'Gerenciador de Atividades/Gerenciador de Atividades.csproj'
+            $versao = [regex]::Match($csproj, '<Version>([^<]+)</Version>').Groups[1].Value.Trim()
+          }
+
+          if ($versao -notmatch '^\d+\.\d+\.\d+$') {
+            Write-Error "Versão inválida: '$versao'. Use MAIOR.MENOR.CORREÇÃO (ex.: 1.2.0) e tags no formato v1.2.0."
+            exit 1
+          }
+
+          "valor=$versao" >> $env:GITHUB_OUTPUT
+          Write-Host "Versão: $versao"
+
+      - name: Instalar o Inno Setup (se a máquina não tiver)
+        shell: pwsh
+        run: |
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (Test-Path -LiteralPath $iscc) {
+            Write-Host "Inno Setup já instalado: $iscc"
+          }
+          else {
+            choco install innosetup --no-progress -y
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Testes, publicação e instalador (publicar.ps1)
+        shell: pwsh
+        run: ./publicar.ps1 -Versao '${{ steps.versao.outputs.valor }}'
+
+      - name: Conferir os arquivos gerados
+        shell: pwsh
+        run: |
+          $pasta = 'Publicacao/${{ steps.versao.outputs.valor }}'
+          $arquivos = Get-ChildItem -LiteralPath $pasta -File | Where-Object { $_.Extension -in '.exe', '.zip' }
+          if (-not ($arquivos | Where-Object Name -like '*-instalador.exe')) {
+            Write-Error 'O instalador não foi gerado.'
+            exit 1
+          }
+          $arquivos | ForEach-Object { Write-Host ("{0} ({1:N1} MB)" -f $_.Name, ($_.Length / 1MB)) }
+
+      # Fica disponível na página da execução (Actions) por alguns dias, mesmo sem Release.
+      - name: Guardar como artefato da execução
+        uses: actions/upload-artifact@v4
+        with:
+          name: GerenciadorAtividades-${{ steps.versao.outputs.valor }}
+          path: |
+            Publicacao/${{ steps.versao.outputs.valor }}/*.exe
+            Publicacao/${{ steps.versao.outputs.valor }}/*.zip
+          if-no-files-found: error
+          retention-days: 5
+
+      - name: Criar ou atualizar a Release
+        if: github.ref_type == 'tag' || inputs.criar_release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $versao = '${{ steps.versao.outputs.valor }}'
+          $tag = "v$versao"
+          $arquivos = Get-ChildItem -LiteralPath "Publicacao/$versao" -File |
+            Where-Object { $_.Extension -in '.exe', '.zip' } |
+            ForEach-Object { $_.FullName }
+
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "A Release $tag já existe: substituindo os arquivos."
+            gh release upload $tag @arquivos --clobber
+          }
+          else {
+            # Na execução manual a tag ainda não existe: é criada no commit desta execução.
+            gh release create $tag @arquivos --target $env:GITHUB_SHA --title "Gerenciador de Atividades $versao" --generate-notes
+          }
+
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Write-Host "Release: ${{ github.server_url }}/${{ github.repository }}/releases/tag/$tag"
