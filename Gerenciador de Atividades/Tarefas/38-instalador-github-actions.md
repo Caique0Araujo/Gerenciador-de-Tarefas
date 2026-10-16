@@ -40,3 +40,6 @@ publicá-los numa **Release** do repositório.
 - Ações usadas na versão `v4` (checkout, setup-dotnet, cache, upload-artifact); dá para subir de versão quando o GitHub
   pedir.
 - Não testado aqui (precisa rodar no GitHub). Ver o checklist no fim da conversa de 15/10/2026 / PUBLICACAO.md.
+- Ajuste (16/10/2026): as tags `1.2.6` e `1.3.1` foram criadas sem o "v" e não dispararam o workflow (o filtro era
+  só `v*.*.*`). Agora o gatilho aceita `v*.*.*` e `[0-9]*.[0-9]*.[0-9]*`, e a Release usa o nome da própria tag (antes
+  criaria uma segunda tag `v…`). Passo a passo completo de publicação (sem branch nova; tag no `master`) no PUBLICACAO.md.

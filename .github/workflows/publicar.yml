@@ -1,8 +1,9 @@
 # Gera o instalador e o zip portátil numa máquina Windows do GitHub e publica numa Release (tarefa 38).
 #
 # Dispara de dois jeitos:
-#   1. Enviando uma tag de versão:  git tag v1.2.0  &&  git push origin v1.2.0
+#   1. Enviando uma tag de versão (com ou sem "v"):  git tag v1.2.0  &&  git push origin v1.2.0
 #   2. Na mão: aba Actions → "Publicar instalador" → Run workflow (dá para informar a versão).
+# A tag precisa estar num commit que já tenha este arquivo (o GitHub lê o workflow do commit da tag).
 #
 # Usa o mesmo publicar.ps1 do computador (testes → publish self-contained → zip → Inno Setup).
 name: Publicar instalador
@@ -11,6 +12,7 @@ on:
   push:
     tags:
       - 'v*.*.*'
+      - '[0-9]*.[0-9]*.[0-9]*'
   workflow_dispatch:
     inputs:
       versao:
@@ -131,9 +133,12 @@ jobs:
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          TIPO_REF: ${{ github.ref_type }}
+          NOME_REF: ${{ github.ref_name }}
         run: |
           $versao = '${{ steps.versao.outputs.valor }}'
-          $tag = "v$versao"
+          # Disparado por tag: a Release usa a própria tag (v1.2.0 ou 1.2.0). Execução manual: cria a tag v<versão>.
+          $tag = if ($env:TIPO_REF -eq 'tag') { $env:NOME_REF } else { "v$versao" }
           $arquivos = Get-ChildItem -LiteralPath "Publicacao/$versao" -File |
             Where-Object { $_.Extension -in '.exe', '.zip' } |
             ForEach-Object { $_.FullName }

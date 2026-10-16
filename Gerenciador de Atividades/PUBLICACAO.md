@@ -43,23 +43,64 @@ O restante deste guia explica o que o script faz por baixo dos panos e como faze
 O workflow `.github/workflows/publicar.yml` faz tudo numa máquina Windows do GitHub: roda os testes, executa o
 `publicar.ps1` (com o Inno Setup) e cria uma **Release** com o instalador e o zip portátil para baixar.
 
-**Disparar pela tag de versão** (no terminal, na pasta do repositório, com tudo já commitado e enviado):
+### Passo a passo de uma nova versão
 
-```powershell
-git tag v1.2.0
-git push origin v1.2.0
-```
+**Não precisa criar branch para publicar.** A publicação é disparada por uma **tag** num commit do `master`. Branches
+continuam servindo só para desenvolver (ex.: `kanban`), como já está sendo feito.
 
-**Disparar na mão:** GitHub → aba **Actions** → **Publicar instalador** → **Run workflow**. Informe a versão (ex.:
-`1.2.0`; vazio usa a do `.csproj`) e deixe marcado "Criar/atualizar a Release". A tag `v1.2.0` é criada sozinha.
+1. **Termine a funcionalidade** na branch de trabalho, compile, rode os testes e faça commit/push.
+2. **Junte no `master`** (Pull Request no GitHub → Merge), como no PR do kanban.
+3. **Atualize o `master` local** (Visual Studio: troque para `master` e clique em *Pull*; ou no terminal):
 
-Em uns 5 a 10 minutos, os arquivos aparecem em **Releases** (barra lateral do repositório). Também ficam por 5 dias na
-página da execução, em **Artifacts**.
+   ```powershell
+   git checkout master
+   git pull
+   ```
 
+4. **Crie a tag da versão e envie** (sempre `MAIOR.MENOR.CORREÇÃO`; com ou sem "v", prefira com):
+
+   ```powershell
+   git tag v1.4.0
+   git push origin v1.4.0
+   ```
+
+   No Visual Studio: *Git → Gerenciar Branches* → botão direito no último commit do `master` → *Nova Marca* (`v1.4.0`)
+   → depois *Git → Enviar por push* marcando "enviar marcas" (ou rode só o `git push origin v1.4.0`).
+5. **Acompanhe** em GitHub → **Actions** → "Publicar instalador" (uns 5 a 10 minutos).
+6. **Baixe** em GitHub → **Releases** → "Gerenciador de Atividades 1.4.0" (instalador e zip). Também ficam por 5 dias
+   em **Artifacts**, na página da execução.
+
+> O `git push` comum **não envia tags**. Sem o `git push origin <tag>` (ou "enviar marcas"), a tag fica só no seu
+> computador e nada acontece no GitHub.
+
+### Qual número usar
+- **CORREÇÃO** (1.4.0 → 1.4.1): só correções.
+- **MENOR** (1.4.0 → 1.5.0): funcionalidade nova (ex.: o quadro Kanban).
+- **MAIOR** (1.x → 2.0.0): mudança grande.
+- Nunca reaproveite uma tag já enviada. Se algo der errado numa versão, publique a próxima (1.4.1).
+
+### Disparar na mão (sem tag)
+GitHub → aba **Actions** → **Publicar instalador** → **Run workflow** → escolha a branch `master`, informe a versão
+(ex.: `1.4.0`; vazio usa a do `.csproj`) e deixe marcado "Criar/atualizar a Release". A tag `v1.4.0` é criada sozinha
+no commit escolhido. Útil para refazer uma versão que falhou: rodar de novo para uma versão que já tem Release
+substitui os arquivos dela.
+
+### Se a tag não disparou nada
+- **Formato da tag:** precisa ser `v1.4.0` ou `1.4.0` (três números). `v1.4` ou `versao-1.4` não disparam.
+- **A tag foi enviada?** Confira em GitHub → *Code* → *Tags*. Se não estiver lá, rode `git push origin v1.4.0`.
+- **A tag está num commit que tem o workflow?** O GitHub lê o `publicar.yml` do commit da tag; tags em commits
+  antigos (antes do workflow existir, ou antes desta correção para tags sem "v") não disparam.
+- **Tag errada?** Apague e crie de novo (só se ainda não foi usada para uma Release):
+
+  ```powershell
+  git tag -d v1.4.0
+  git push origin :refs/tags/v1.4.0
+  ```
+
+### Observações
 - A versão vem da tag (ou do campo da execução manual) e vale só para o build: o `.csproj` do repositório não é
   alterado. Para o número aparecer certo também ao rodar pelo Visual Studio, atualize o `<Version>` quando quiser.
 - Se algum teste falhar, nada é publicado (o erro aparece no log da execução, aba Actions).
-- Rodar de novo para uma versão que já tem Release substitui os arquivos dela.
 - Custo: repositório privado no plano Free tem 2.000 minutos/mês de Actions (máquinas Windows gastam mais rápido que
   Linux); cada publicação leva poucos minutos.
 - Se a criação da Release falhar com erro de permissão: Settings → Actions → General → Workflow permissions →
