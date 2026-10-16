@@ -25,6 +25,24 @@ public interface IConfiguracaoService
 
     /// <summary>Marcar como registrada quando o envio para a planilha der certo (padrão: ligado).</summary>
     bool RegistroPlanilhaMarcaRegistrada { get; set; }
+
+    /// <summary>Última visualização usada na tela de Atividades (padrão: lista).</summary>
+    VisualizacaoAtividades Visualizacao { get; set; }
+
+    /// <summary>Último agrupamento usado no quadro Kanban (padrão: por status).</summary>
+    AgrupamentoQuadro AgrupamentoDoQuadro { get; set; }
+}
+
+public enum VisualizacaoAtividades
+{
+    Lista,
+    Quadro,
+}
+
+public enum AgrupamentoQuadro
+{
+    Status,
+    Dia,
 }
 
 public class ConfiguracaoService(IConfiguracaoRepositorio repositorio) : IConfiguracaoService
@@ -96,6 +114,18 @@ public class ConfiguracaoService(IConfiguracaoRepositorio repositorio) : IConfig
     {
         get => LerBool(ChavesConfiguracao.RegistroPlanilhaMarcaRegistrada, padrao: true);
         set => repositorio.Definir(ChavesConfiguracao.RegistroPlanilhaMarcaRegistrada, value ? "1" : "0");
+    }
+
+    public VisualizacaoAtividades Visualizacao
+    {
+        get => Enum.TryParse<VisualizacaoAtividades>(repositorio.Obter(ChavesConfiguracao.VisualizacaoAtividades), out var v) ? v : VisualizacaoAtividades.Lista;
+        set => repositorio.Definir(ChavesConfiguracao.VisualizacaoAtividades, value.ToString());
+    }
+
+    public AgrupamentoQuadro AgrupamentoDoQuadro
+    {
+        get => Enum.TryParse<AgrupamentoQuadro>(repositorio.Obter(ChavesConfiguracao.AgrupamentoQuadro), out var a) ? a : AgrupamentoQuadro.Status;
+        set => repositorio.Definir(ChavesConfiguracao.AgrupamentoQuadro, value.ToString());
     }
 
     private bool LerBool(string chave, bool padrao) => repositorio.Obter(chave) switch

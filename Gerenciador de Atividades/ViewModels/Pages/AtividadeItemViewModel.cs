@@ -13,6 +13,9 @@ public partial class AtividadeItemViewModel(AtividadeDetalhe modelo) : Observabl
 
     public DateOnly Data => Modelo.Data;
 
+    /// <summary>"seg, 13/10" (cartões do quadro por status).</summary>
+    public string DataTexto => FormatoData.DiaEData(Modelo.Data);
+
     public string Descricao => Modelo.Descricao;
 
     private int _segundosAoVivo;
@@ -76,6 +79,10 @@ public partial class AtividadeItemViewModel(AtividadeDetalhe modelo) : Observabl
     /// <summary>Tempo previsto em HH:MM:SS, ou vazio quando não houver.</summary>
     public string TempoPrevistoFormatado =>
         Modelo.TempoPrevistoSegundos is int previsto ? Tempo.FormatarHHMMSS(previsto) : string.Empty;
+
+    /// <summary>Cartão selecionado no quadro Kanban (tarefa 40; a lista usa a seleção do DataGrid).</summary>
+    [ObservableProperty]
+    private bool _selecionadoNoQuadro;
 
     // ---------------- Registro na planilha (tarefa 37) ----------------
 

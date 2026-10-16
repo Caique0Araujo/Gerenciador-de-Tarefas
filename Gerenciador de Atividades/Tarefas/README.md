@@ -72,7 +72,7 @@ A especificação completa está no [`CLAUDE.md`](../CLAUDE.md); cada tarefa ref
 | 37 | [Registrar atividade em planilhas do Google Sheets (por tipo)](37-registrar-no-google-sheets.md) | 20, 35, 36 | 🔎 |
 | 38 | [Gerar o instalador pelo GitHub Actions](38-instalador-github-actions.md) | 30 | 🔎 |
 | 39 | [Trocar o status com um clique (estilo Jira) e "Registrado" concluindo](39-status-rapido-e-registrado-conclui.md) | 35 | 🔎 |
-| 40 | [Visualização em quadro Kanban (alternativa à lista)](40-quadro-kanban.md) | 35, 39 | ⬜ |
+| 40 | [Visualização em quadro Kanban (alternativa à lista)](40-quadro-kanban.md) | 35, 39 | 🔎 |
 
 ### Fase 3 – Extras
 

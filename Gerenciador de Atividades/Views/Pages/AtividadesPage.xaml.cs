@@ -20,7 +20,10 @@ public partial class AtividadesPage : INavigableView<AtividadesViewModel>
 
         ViewModel.RolarParaItem += item => Grade.ScrollIntoView(item);
         ViewModel.FocarBusca += () => BarraDeFiltros.FocarBusca();
-        ViewModel.ObterSelecionadas = () => Grade.SelectedItems.OfType<AtividadeItemViewModel>().ToList();
+        // Seleção atual: a da grade (lista) ou a dos cartões (quadro Kanban, tarefa 40).
+        ViewModel.ObterSelecionadas = () => ViewModel.ModoQuadro
+            ? ViewModel.SelecionadasNoQuadro()
+            : Grade.SelectedItems.OfType<AtividadeItemViewModel>().ToList();
 
         // A coluna Ciclo só aparece quando a listagem mostra mais de um ciclo ("Todos os ciclos").
         ViewModel.Filtros.PropertyChanged += (_, e) =>
@@ -43,6 +46,21 @@ public partial class AtividadesPage : INavigableView<AtividadesViewModel>
                 // A coluna "Planilha" só aparece com o registro em planilhas ligado (tarefa 37).
                 case nameof(ViewModel.MostrarColunaPlanilha):
                     AtualizarColunaPlanilha();
+                    break;
+
+                // Ao trocar entre lista e quadro, o teclado vai junto (atalhos da grade/do quadro).
+                case nameof(ViewModel.ModoQuadro):
+                    Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+                    {
+                        if (ViewModel.ModoQuadro)
+                        {
+                            Quadro.Focus();
+                        }
+                        else
+                        {
+                            Grade.Focus();
+                        }
+                    });
                     break;
 
                 // Nova visão = ordem manual de novo: limpa as setinhas de ordenação dos cabeçalhos.
@@ -241,8 +259,14 @@ public partial class AtividadesPage : INavigableView<AtividadesViewModel>
             }
         });
 
-    private void AoMudarSelecao(object sender, SelectionChangedEventArgs e) =>
-        ViewModel.QuantidadeSelecionada = Grade.SelectedItems.Count;
+    private void AoMudarSelecao(object sender, SelectionChangedEventArgs e)
+    {
+        // No quadro, a contagem vem da seleção dos cartões (a grade escondida só acompanha a "Selecionada").
+        if (!ViewModel.ModoQuadro)
+        {
+            ViewModel.QuantidadeSelecionada = Grade.SelectedItems.Count;
+        }
+    }
 
     /// <summary>
     /// Ordena dentro de cada dia: o agrupamento por data (mais recente primeiro) é sempre mantido.
