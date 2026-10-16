@@ -50,7 +50,7 @@ Prioridades, nesta ordem:
 | `DataRegistro` | datetime | não | Preenchido automaticamente ao marcar como registrado. |
 | `Observacoes` | texto longo | não | Observações adicionais. |
 | `TempoPrevistoSegundos` | int | não | Estimativa opcional, **só referência** (sem avisos nem destaque ao estourar). Copiada pelo "Repetir hoje". |
-| `Status` | int | sim | 0 = A fazer, 1 = Executando, 2 = Concluída. Nova sem tempo → A fazer; com tempo → Concluída; iniciar o cronômetro → Executando (pausar não muda). Independente de `Registrado`. |
+| `Status` | int | sim | 0 = A fazer, 1 = Executando, 2 = Concluída. Nova sem tempo → A fazer; com tempo → Concluída; iniciar o cronômetro → Executando (pausar não muda). Marcar como registrada → Concluída (desmarcar não muda). Na grade, clicar na etiqueta abre a lista de status (Alt+S). |
 | `Ordem` | int | sim | Ordem manual dentro do dia (prioridade), interna. Nova atividade entra no topo do dia; Alt+↑/↓ reordena. |
 | `CriadoEm` / `AlteradoEm` | datetime | sim | Auditoria simples. |
 
@@ -206,12 +206,14 @@ Tela **"Relatórios"** (aba própria), respeitando os mesmos filtros da listagem
 
 ### 4.7 Controle de registro [MVP]
 - Marcar/desmarcar "Registrado" direto na grade ou em lote (seleção múltipla → "Marcar como registradas").
+- Marcar como registrada também conclui a atividade (regra 9 do §7).
 - Indicador sempre visível: **"X h pendentes de registro"** no ciclo atual; clicar aplica o filtro "Não registradas".
 
 ### 4.7.1 Registro em planilhas do Google Sheets [V2, opcional]
 - Desligado por padrão. Ligado, a listagem ganha a coluna **Planilha** com um botão por atividade que adiciona uma
   linha na planilha configurada para o **tipo** da atividade (o projeto não influencia).
-- Independente do checkbox Registrado: marcar à mão não envia; o envio bem-sucedido marca Registrado se a opção
+- Independente do checkbox Registrado: marcar à mão não envia; o envio bem-sucedido marca Registrado (e, com isso,
+  Concluída) se a opção
   "Marcar a atividade como registrada quando o envio der certo" estiver ligada (padrão).
 - Sempre na **próxima linha vazia**: abaixo da última célula com conteúdo visível na coluna de referência, com trava no
   script contra dois envios na mesma linha. A coluna de referência precisa sair preenchida em todo envio; em planilhas
@@ -248,9 +250,10 @@ Tela **"Relatórios"** (aba própria), respeitando os mesmos filtros da listagem
   | `Ctrl+T` | Iniciar/pausar o cronômetro da selecionada |
   | `Ctrl+Enter` | Concluir a selecionada (pausa e soma o cronômetro, se estiver nela) |
   | `Alt+↑` / `Alt+↓` | Mover a atividade para cima/baixo dentro do dia (ordem manual) |
+  | `Alt+S` | Abrir a lista de status da atividade selecionada |
   | `F1` | Lista de atalhos |
 
-  `Ctrl+N`, `Ctrl+Shift+D` e `F1` funcionam em qualquer tela; `Ctrl+D`, `Ctrl+R`, `Ctrl+T`, `Ctrl+Enter`, `Alt+↑/↓`, `Del`, `Enter`/`F2` valem com o foco na grade.
+  `Ctrl+N`, `Ctrl+Shift+D` e `F1` funcionam em qualquer tela; `Ctrl+D`, `Ctrl+R`, `Ctrl+T`, `Ctrl+Enter`, `Alt+↑/↓`, `Alt+S`, `Del`, `Enter`/`F2` valem com o foco na grade.
 
 - **Tema claro/escuro** [MVP], seguindo o tema do Windows por padrão.
 - **Importar da planilha atual** (CSV/Excel) [V2], para não perder o histórico.
@@ -360,6 +363,9 @@ Gerenciador de Atividades/
    - Comparação sempre ignorando maiúsculas/minúsculas, acentos e espaços extras.
    - O padrão do código fica nas Configurações (expressão regular), para adaptar a outros formatos de card.
 8. Marcar como registrado grava `DataRegistro`; desmarcar limpa.
+9. Marcar como registrada uma atividade que ainda não estava registrada a deixa **Concluída** (por qualquer caminho:
+   grade, Ctrl+R, menu, painel ou envio para a planilha); se o cronômetro estiver nela, pausa e soma o tempo antes.
+   Desmarcar o registro não muda o status. Atividades registradas antes desta regra ficaram como estavam.
 
 ---
 

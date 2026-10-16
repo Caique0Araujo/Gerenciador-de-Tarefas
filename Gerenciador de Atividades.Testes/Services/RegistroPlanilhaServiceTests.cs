@@ -112,6 +112,7 @@ public class RegistroPlanilhaServiceTests : IDisposable
         Assert.Equal(new object[] { "2026-10-15", "Caique", "FSL-123 – Ajuste login", 272m }, pedido.Celulas.Select(c => c.Valor));
 
         Assert.True(_atividades.Obter(id)!.Registrado);
+        Assert.Equal(StatusAtividade.Concluida, _atividades.Obter(id)!.Status); // registrar conclui (tarefa 39)
         var envio = _servico.UltimosEnvios([id])[id];
         Assert.Equal("Horas", envio.DestinoNome);
         Assert.Equal(154, envio.Linha);

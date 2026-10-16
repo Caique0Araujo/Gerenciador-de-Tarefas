@@ -23,7 +23,10 @@ public interface IAtividadeRepositorio
     /// <summary>Soma segundos ao tempo da atividade (usado pelo cronômetro).</summary>
     void AdicionarTempo(int id, int segundos);
 
-    /// <summary>Marca/desmarca como registradas; grava ou limpa a DataRegistro.</summary>
+    /// <summary>
+    /// Marca/desmarca como registradas; grava ou limpa a DataRegistro. Marcar uma que ainda não estava registrada também a
+    /// deixa Concluída (tarefa 39); desmarcar não mexe no status.
+    /// </summary>
     void DefinirRegistrado(IEnumerable<int> ids, bool registrado);
 
     /// <summary>Data mais recente com atividades antes de <paramref name="antesDe"/> (exclusive), ou nulo.</summary>
@@ -232,7 +235,8 @@ public class AtividadeRepositorio(IBanco banco, TimeProvider relogio) : Reposito
         conexao.Execute(
             """
             UPDATE Atividade
-               SET Registrado = @Registrado,
+               SET Status = CASE WHEN @Registrado = 1 AND Registrado = 0 THEN 2 ELSE Status END,
+                   Registrado = @Registrado,
                    DataRegistro = CASE WHEN @Registrado = 1 THEN IFNULL(DataRegistro, @Agora) ELSE NULL END,
                    AlteradoEm = @Agora
              WHERE Id IN @lista

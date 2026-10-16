@@ -385,4 +385,33 @@ public class AtividadeRepositorioTests : IDisposable
         Assert.Equal(StatusAtividade.Executando, restaurada.Status);
         Assert.Equal(new[] { a.Id, b.Id }, _repo.ListarIdsDoDia(dia));
     }
+
+    // ---------------- Registrar conclui (tarefa 39) ----------------
+
+    [Fact]
+    public void Registrar_Conclui_DesmarcarNaoVolta()
+    {
+        var a = Nova("A");
+        var b = Nova("B");
+        _repo.DefinirStatus([a.Id, b.Id], StatusAtividade.Executando);
+
+        _repo.DefinirRegistrado([a.Id, b.Id], true);
+
+        Assert.All(new[] { a.Id, b.Id }, id => Assert.Equal(StatusAtividade.Concluida, _repo.Obter(id)!.Status));
+
+        _repo.DefinirRegistrado([a.Id], false);
+        Assert.Equal(StatusAtividade.Concluida, _repo.Obter(a.Id)!.Status);
+    }
+
+    [Fact]
+    public void JaRegistrada_ComStatusMudadoAMao_NaoVoltaAConcluir()
+    {
+        var a = Nova("A");
+        _repo.DefinirRegistrado([a.Id], true);
+        _repo.DefinirStatus([a.Id], StatusAtividade.AFazer);
+
+        _repo.DefinirRegistrado([a.Id], true); // já estava registrada: não é uma "passagem" para registrada
+
+        Assert.Equal(StatusAtividade.AFazer, _repo.Obter(a.Id)!.Status);
+    }
 }

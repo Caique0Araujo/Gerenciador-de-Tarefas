@@ -79,43 +79,15 @@
             </Style.Triggers>
         </Style>
 
-        <!--  Status: etiqueta discreta (contorno + bolinha), para não competir com as etiquetas coloridas de tipo/projeto  -->
+        <!--
+            Status: etiqueta discreta (contorno + bolinha) e clicável para trocar o status (estilo Jira, tarefa 39).
+            Se a linha fizer parte de uma seleção com várias, o status vale para todas as selecionadas.
+        -->
         <DataTemplate x:Key="EtiquetaStatus" DataType="{x:Type vm:AtividadeItemViewModel}">
-            <Border
-                x:Name="Caixa"
-                Padding="8,1,10,1"
-                HorizontalAlignment="Left"
-                VerticalAlignment="Center"
-                BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}"
-                BorderThickness="1"
-                CornerRadius="10">
-                <StackPanel Orientation="Horizontal">
-                    <Ellipse
-                        x:Name="Bolinha"
-                        Width="7"
-                        Height="7"
-                        Margin="0,0,6,0"
-                        VerticalAlignment="Center"
-                        Fill="{DynamicResource TextFillColorTertiaryBrush}" />
-                    <TextBlock
-                        x:Name="Texto"
-                        VerticalAlignment="Center"
-                        FontSize="12"
-                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                        Text="{Binding StatusNome}" />
-                </StackPanel>
-            </Border>
-            <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding Executando}" Value="True">
-                    <Setter TargetName="Bolinha" Property="Fill" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                    <Setter TargetName="Caixa" Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
-                    <Setter TargetName="Texto" Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
-                    <Setter TargetName="Texto" Property="FontWeight" Value="SemiBold" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Concluida}" Value="True">
-                    <Setter TargetName="Bolinha" Property="Fill" Value="{DynamicResource SystemFillColorSuccessBrush}" />
-                </DataTrigger>
-            </DataTemplate.Triggers>
+            <controles:SeletorStatus
+                Comando="{Binding DataContext.ViewModel.EscolherStatusCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                Item="{Binding}"
+                Status="{Binding Status, Mode=OneWay}" />
         </DataTemplate>
     </Page.Resources>
 
@@ -470,7 +442,7 @@
                 </DataGridTemplateColumn>
 
                 <DataGridTemplateColumn
-                    Width="130"
+                    Width="145"
                     CellTemplate="{StaticResource EtiquetaStatus}"
                     Header="Status"
                     SortMemberPath="Status" />

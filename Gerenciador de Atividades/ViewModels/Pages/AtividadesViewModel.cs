@@ -361,7 +361,24 @@ public partial class AtividadesViewModel : ViewModelBase
 
         try
         {
-            var salva = _servico.Salvar(formulario.CriarAtividade());
+            var atividade = formulario.CriarAtividade();
+
+            // Registrar conclui (tarefa 39): com o cronômetro nesta atividade, pausa e soma antes de salvar,
+            // levando junto os segundos que o cronômetro acabou de somar no banco.
+            if (atividade.Registrado && atividade.Id != 0 && _cronometro.AtividadeId == atividade.Id
+                && _atividades.Obter(atividade.Id) is { Registrado: false } antes)
+            {
+                await _fluxoCronometro.PausarAsync();
+                if (_cronometro.AtividadeId == atividade.Id)
+                {
+                    return; // o usuário cancelou a pausa
+                }
+
+                var depois = _atividades.Obter(atividade.Id)?.DuracaoSegundos ?? antes.DuracaoSegundos;
+                atividade.DuracaoSegundos += Math.Max(0, depois - antes.DuracaoSegundos);
+            }
+
+            var salva = _servico.Salvar(atividade);
             NotificarAlteracao();
             _notificacao.Sucesso(formulario.EhNova ? "Atividade criada." : "Atividade salva.");
 
@@ -726,9 +743,32 @@ public partial class AtividadesViewModel : ViewModelBase
 
     /// <summary>Ctrl+Enter: marca como Concluída; se o cronômetro estiver nela, pausa e soma o tempo antes.</summary>
     [RelayCommand(CanExecute = nameof(TemSelecao))]
-    private async Task Concluir()
+    private Task Concluir() => ConcluirAsync(Selecao());
+
+    /// <summary>
+    /// Seletor de status da linha (cartão 39): aplica na linha clicada ou, se ela fizer parte de uma seleção com várias,
+    /// em todas as selecionadas. Concluída segue o "Concluir" (pausa e soma o cronômetro).
+    /// </summary>
+    [RelayCommand]
+    private Task EscolherStatus(EscolhaStatus? escolha)
     {
-        var selecao = Selecao();
+        if (escolha?.Item is not AtividadeItemViewModel clicado)
+        {
+            return Task.CompletedTask;
+        }
+
+        var selecionadas = ObterSelecionadas?.Invoke() ?? Array.Empty<AtividadeItemViewModel>();
+        var itens = CopiaListagem.ItensParaCopiar(clicado, selecionadas, ItensView.Cast<AtividadeItemViewModel>())
+            .Where(i => i.Status != escolha.Status)
+            .ToList();
+
+        return escolha.Status == StatusAtividade.Concluida
+            ? ConcluirAsync(itens)
+            : DefinirStatusAsync(itens, escolha.Status);
+    }
+
+    private async Task ConcluirAsync(IReadOnlyList<AtividadeItemViewModel> selecao)
+    {
         if (selecao.Count == 0)
         {
             return;
@@ -875,34 +915,38 @@ public partial class AtividadesViewModel : ViewModelBase
 
     // ---------------- Registro ----------------
 
-    /// <summary>Checkbox "Registrado" da grade: salva na hora.</summary>
-    [RelayCommand]
-    private void AlternarRegistrado(AtividadeItemViewModel? item)
+    /// <summary>Checkbox "Registrado" da grade: salva na hora (cliques em outras linhas não esperam este terminar).</summary>
+    [RelayCommand(AllowConcurrentExecutions = true)]
+    private Task AlternarRegistrado(AtividadeItemViewModel? item)
     {
         if (item is null)
         {
-            return;
+            return Task.CompletedTask;
         }
 
         // O CheckBox já inverteu o valor exibido; grava o novo estado.
-        DefinirRegistro([item], item.Registrado);
+        return DefinirRegistroAsync([item], item.Registrado);
     }
 
     [RelayCommand(CanExecute = nameof(TemSelecao))]
-    private void MarcarRegistradas() => DefinirRegistro(Selecao(), true);
+    private Task MarcarRegistradas() => DefinirRegistroAsync(Selecao(), true);
 
     [RelayCommand(CanExecute = nameof(TemSelecao))]
-    private void DesmarcarRegistradas() => DefinirRegistro(Selecao(), false);
+    private Task DesmarcarRegistradas() => DefinirRegistroAsync(Selecao(), false);
 
     /// <summary>Ctrl+R: se alguma selecionada estiver pendente, marca todas; senão, desmarca todas.</summary>
     [RelayCommand(CanExecute = nameof(TemSelecao))]
-    private void AlternarRegistroSelecionadas()
+    private Task AlternarRegistroSelecionadas()
     {
         var selecao = Selecao();
-        DefinirRegistro(selecao, selecao.Any(i => !i.Registrado));
+        return DefinirRegistroAsync(selecao, selecao.Any(i => !i.Registrado));
     }
 
-    private void DefinirRegistro(IReadOnlyList<AtividadeItemViewModel> itens, bool registrado)
+    /// <summary>
+    /// Marca/desmarca como registradas. Marcar também conclui as que ainda não estavam registradas (cartão 39);
+    /// se o cronômetro estiver numa delas, pausa e soma o tempo antes (como o "Concluir").
+    /// </summary>
+    private async Task DefinirRegistroAsync(IReadOnlyList<AtividadeItemViewModel> itens, bool registrado)
     {
         if (itens.Count == 0)
         {
@@ -911,6 +955,24 @@ public partial class AtividadesViewModel : ViewModelBase
 
         try
         {
+            var concluiAlguma = registrado && itens.Any(i => !i.Modelo.Registrado && i.Status != StatusAtividade.Concluida);
+
+            if (registrado && _cronometro.AtividadeId is int cronometrada
+                && itens.Any(i => i.Id == cronometrada && !i.Modelo.Registrado))
+            {
+                await _fluxoCronometro.PausarAsync();
+                if (_cronometro.AtividadeId == cronometrada)
+                {
+                    // O usuário cancelou a pausa: nada é marcado (desfaz o clique do checkbox).
+                    foreach (var item in itens)
+                    {
+                        item.Registrado = item.Modelo.Registrado;
+                    }
+
+                    return;
+                }
+            }
+
             _atividades.DefinirRegistrado(itens.Select(i => i.Id), registrado);
             foreach (var item in itens)
             {
@@ -928,10 +990,10 @@ public partial class AtividadesViewModel : ViewModelBase
                     : $"{itens.Count} atividades desmarcadas.");
             }
 
-            // Se a lista estiver filtrada por "Não registradas"/"Registradas", atualiza.
-            if (Filtros.Registrado.Valor != FiltroRegistrado.Todos)
+            // Atualiza a lista se o status mudou (registrar conclui) ou se ela estiver filtrada por registro.
+            if (concluiAlguma || Filtros.Registrado.Valor != FiltroRegistrado.Todos)
             {
-                _ = RecarregarAsync();
+                await RecarregarAsync();
             }
         }
         catch (Exception ex)

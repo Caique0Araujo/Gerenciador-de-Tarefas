@@ -153,7 +153,13 @@ public partial class AtividadesPage : INavigableView<AtividadesViewModel>
         // Com Alt, a tecla real vem em SystemKey.
         var tecla = e.Key == Key.System ? e.SystemKey : e.Key;
 
-        if (tecla is Key.Up or Key.Down && Keyboard.Modifiers == ModifierKeys.Alt)
+        if (tecla == Key.S && Keyboard.Modifiers == ModifierKeys.Alt)
+        {
+            // Alt+S: abre o seletor de status da linha selecionada (tarefa 39).
+            e.Handled = true;
+            AbrirSeletorStatusDaLinha();
+        }
+        else if (tecla is Key.Up or Key.Down && Keyboard.Modifiers == ModifierKeys.Alt)
         {
             e.Handled = true;
             if (await ViewModel.MoverAsync(tecla == Key.Up ? -1 : +1))
@@ -180,6 +186,42 @@ public partial class AtividadesPage : INavigableView<AtividadesViewModel>
             ViewModel.ExcluirCommand.Execute(null);
             e.Handled = true;
         }
+    }
+
+    private void AbrirSeletorStatusDaLinha()
+    {
+        if (Grade.SelectedItem is not { } item)
+        {
+            return;
+        }
+
+        Grade.ScrollIntoView(item);
+        Grade.UpdateLayout();
+        if (Grade.ItemContainerGenerator.ContainerFromItem(item) is DataGridRow linha
+            && EncontrarDescendente<Controles.SeletorStatus>(linha) is { } seletor)
+        {
+            seletor.Abrir();
+        }
+    }
+
+    private static T? EncontrarDescendente<T>(DependencyObject elemento)
+        where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(elemento); i++)
+        {
+            var filho = VisualTreeHelper.GetChild(elemento, i);
+            if (filho is T encontrado)
+            {
+                return encontrado;
+            }
+
+            if (EncontrarDescendente<T>(filho) is { } neto)
+            {
+                return neto;
+            }
+        }
+
+        return null;
     }
 
     /// <summary>Depois de recarregar a grade, devolve o foco do teclado à linha selecionada (para repetir Alt+↑/↓).</summary>

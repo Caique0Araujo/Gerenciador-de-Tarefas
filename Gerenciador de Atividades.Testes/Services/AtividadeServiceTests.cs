@@ -224,4 +224,30 @@ public class AtividadeServiceTests : IDisposable
         atividade.TempoPrevistoSegundos = null;
         Assert.Null(_servico.Validar(atividade));
     }
+
+    // ---------------- Registrar conclui (tarefa 39) ----------------
+
+    [Fact]
+    public void Salvar_NovaJaRegistrada_NasceConcluida()
+    {
+        var atividade = _servico.Salvar(new Atividade { Data = new DateOnly(2026, 10, 12), TipoId = _reunioes.Id, CicloId = _cicloAtual, Descricao = "Daily", Registrado = true });
+
+        Assert.Equal(StatusAtividade.Concluida, _atividades.Obter(atividade.Id)!.Status);
+    }
+
+    [Fact]
+    public void Salvar_MarcandoRegistrada_Conclui_JaRegistradaRespeitaOStatusEscolhido()
+    {
+        var atividade = _servico.Salvar(new Atividade { Data = new DateOnly(2026, 10, 12), TipoId = _reunioes.Id, CicloId = _cicloAtual, Descricao = "Daily" });
+        Assert.Equal(StatusAtividade.AFazer, _atividades.Obter(atividade.Id)!.Status);
+
+        atividade.Registrado = true;
+        _servico.Salvar(atividade);
+        Assert.Equal(StatusAtividade.Concluida, _atividades.Obter(atividade.Id)!.Status);
+
+        // Já registrada: o usuário pode voltar o status à mão.
+        atividade.Status = StatusAtividade.Executando;
+        _servico.Salvar(atividade);
+        Assert.Equal(StatusAtividade.Executando, _atividades.Obter(atividade.Id)!.Status);
+    }
 }

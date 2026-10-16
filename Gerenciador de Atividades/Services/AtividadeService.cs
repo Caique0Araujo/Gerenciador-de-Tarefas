@@ -19,7 +19,9 @@ public interface IAtividadeService
     /// </summary>
     Atividade CriarCopiaParaHoje(Atividade origem, out string? aviso);
 
-    /// <summary>Valida, aplica as regras (projeto × tipo, data de registro) e grava. Retorna a atividade salva.</summary>
+    /// <summary>
+    /// Valida, aplica as regras (projeto × tipo, data de registro, registrar conclui) e grava. Retorna a atividade salva.
+    /// </summary>
     Atividade Salvar(Atividade atividade);
 }
 
@@ -139,6 +141,17 @@ public class AtividadeService(
 
         atividade.Descricao = atividade.Descricao.Trim();
         atividade.DataRegistro = atividade.Registrado ? atividade.DataRegistro ?? Agora : null;
+
+        // Tarefa 39: marcar como registrada conclui (só na passagem de "não registrada" para "registrada";
+        // uma atividade que já estava registrada pode ter o status mudado à mão).
+        if (atividade.Registrado)
+        {
+            var estavaRegistrada = atividade.Id != 0 && atividades.Obter(atividade.Id) is { Registrado: true };
+            if (!estavaRegistrada)
+            {
+                atividade.Status = StatusAtividade.Concluida;
+            }
+        }
 
         if (atividade.Id == 0)
         {

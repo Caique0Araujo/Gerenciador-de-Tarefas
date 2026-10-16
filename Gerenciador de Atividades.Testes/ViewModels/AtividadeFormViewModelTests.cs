@@ -266,4 +266,29 @@ public class AtividadeFormViewModelTests
         Assert.Equal(StatusAtividade.AFazer, f.Status);
         Assert.Equal(-3, f.CriarAtividade().Ordem);
     }
+
+    // ---------------- Registrar conclui (tarefa 39) ----------------
+
+    [Fact]
+    public void MarcarJaRegistrada_TrocaParaConcluida_DesmarcarNaoVolta()
+    {
+        var f = Criar(new Atividade { Id = 3, Data = new DateOnly(2026, 10, 12), TipoId = Reunioes.Id, CicloId = Sprint.Id, Descricao = "Daily", Status = StatusAtividade.Executando });
+
+        f.Registrado = true;
+        Assert.Equal(StatusAtividade.Concluida, f.Status);
+
+        f.Registrado = false;
+        Assert.Equal(StatusAtividade.Concluida, f.Status);
+    }
+
+    [Fact]
+    public void Nova_Registrada_NaoVoltaParaAFazerAoZerarOTempo()
+    {
+        var f = Criar();
+
+        f.Registrado = true;
+        f.TempoTexto = "0";
+
+        Assert.Equal(StatusAtividade.Concluida, f.Status);
+    }
 }

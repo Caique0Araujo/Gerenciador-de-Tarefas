@@ -192,6 +192,25 @@ public partial class AtividadeFormViewModel : ObservableObject
         }
     }
 
+    /// <summary>Marcar "Já registrada" troca o status para Concluída na hora (tarefa 39); desmarcar não volta.</summary>
+    partial void OnRegistradoChanged(bool value)
+    {
+        if (_carregando || !value || _original.Registrado || Status == StatusAtividade.Concluida)
+        {
+            return;
+        }
+
+        _ajusteStatus = true;
+        try
+        {
+            Status = StatusAtividade.Concluida;
+        }
+        finally
+        {
+            _ajusteStatus = false;
+        }
+    }
+
     partial void OnStatusChanged(StatusAtividade value)
     {
         if (!_carregando && !_ajusteStatus)
@@ -316,7 +335,7 @@ public partial class AtividadeFormViewModel : ObservableObject
     /// <summary>Atividade nova: criada com tempo nasce Concluída; sem tempo, A fazer (até o usuário escolher o status).</summary>
     private void AjustarStatusPeloTempo()
     {
-        if (!EhNova || _statusEscolhidoManualmente || Status == StatusAtividade.Executando)
+        if (!EhNova || _statusEscolhidoManualmente || Registrado || Status == StatusAtividade.Executando)
         {
             return;
         }
