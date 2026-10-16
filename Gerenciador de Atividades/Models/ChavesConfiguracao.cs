@@ -26,4 +26,10 @@ public static class ChavesConfiguracao
 
     /// <summary>Marcar a atividade como registrada quando o envio para a planilha der certo ("1"/"0"; padrão ligado).</summary>
     public const string RegistroPlanilhaMarcaRegistrada = "RegistroPlanilhaMarcaRegistrada";
+
+    /// <summary>Visualização da tela de Atividades: Lista | Quadro (tarefa 40).</summary>
+    public const string VisualizacaoAtividades = "VisualizacaoAtividades";
+
+    /// <summary>Agrupamento do quadro Kanban: Status | Dia (tarefa 40).</summary>
+    public const string AgrupamentoQuadro = "AgrupamentoQuadro";
 }

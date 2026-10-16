@@ -41,6 +41,10 @@
             Key="Z"
             Command="{Binding ViewModel.DesfazerExclusaoCommand, Mode=OneTime}"
             Modifiers="Control" />
+        <KeyBinding
+            Key="L"
+            Command="{Binding ViewModel.AlternarVisualizacaoCommand, Mode=OneTime}"
+            Modifiers="Control" />
     </Page.InputBindings>
 
     <Page.Resources>
@@ -89,6 +93,102 @@
                 Item="{Binding}"
                 Status="{Binding Status, Mode=OneWay}" />
         </DataTemplate>
+        <!--  Menu de contexto das atividades: usado pela grade e pelo quadro (x:Shared=False: uma cópia para cada)  -->
+        <!--  Menu de contexto das atividades, usado pela grade e pelo quadro (x:Shared=False: uma cópia para cada)  -->
+        <ContextMenu x:Key="MenuAtividade" x:Shared="False">
+            <MenuItem
+                Command="{Binding ViewModel.EditarCommand, Mode=OneTime}"
+                Header="Editar"
+                InputGestureText="Enter">
+                <MenuItem.Icon>
+                    <ui:SymbolIcon Symbol="Edit24" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem
+                Command="{Binding ViewModel.AlternarCronometroCommand, Mode=OneTime}"
+                Header="Iniciar / pausar cronômetro"
+                InputGestureText="Ctrl+T">
+                <MenuItem.Icon>
+                    <ui:SymbolIcon Symbol="Timer24" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem
+                Command="{Binding ViewModel.RepetirHojeCommand, Mode=OneTime}"
+                Header="Repetir hoje"
+                InputGestureText="Ctrl+D">
+                <MenuItem.Icon>
+                    <ui:SymbolIcon Symbol="ArrowRepeatAll24" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Command="{Binding ViewModel.VerTotalAtividadeCommand, Mode=OneTime}" Header="Ver total desta atividade">
+                <MenuItem.Icon>
+                    <ui:SymbolIcon Symbol="ChartMultiple24" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Command="{Binding ViewModel.CopiarDescricaoDaLinhaCommand, Mode=OneTime}" Header="Copiar descrição">
+                <MenuItem.Icon>
+                    <ui:SymbolIcon Symbol="Copy24" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Command="{Binding ViewModel.CopiarMinutosDaLinhaCommand, Mode=OneTime}" Header="Copiar minutos" />
+            <Separator />
+            <MenuItem
+                Command="{Binding ViewModel.ConcluirCommand, Mode=OneTime}"
+                Header="Concluir"
+                InputGestureText="Ctrl+Enter">
+                <MenuItem.Icon>
+                    <ui:SymbolIcon Symbol="TaskListSquareLtr24" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Header="Status">
+                <MenuItem Command="{Binding ViewModel.MarcarAFazerCommand, Mode=OneTime}" Header="A fazer" />
+                <MenuItem Command="{Binding ViewModel.MarcarExecutandoCommand, Mode=OneTime}" Header="Executando" />
+                <MenuItem Command="{Binding ViewModel.ConcluirCommand, Mode=OneTime}" Header="Concluída" />
+            </MenuItem>
+            <MenuItem
+                Command="{Binding ViewModel.MoverParaCimaCommand, Mode=OneTime}"
+                Header="Mover para cima"
+                InputGestureText="Alt+↑">
+                <MenuItem.Icon>
+                    <ui:SymbolIcon Symbol="ArrowUp24" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem
+                Command="{Binding ViewModel.MoverParaBaixoCommand, Mode=OneTime}"
+                Header="Mover para baixo"
+                InputGestureText="Alt+↓">
+                <MenuItem.Icon>
+                    <ui:SymbolIcon Symbol="ArrowDown24" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <Separator />
+            <MenuItem
+                Command="{Binding ViewModel.MarcarRegistradasCommand, Mode=OneTime}"
+                Header="Marcar como registrada"
+                InputGestureText="Ctrl+R">
+                <MenuItem.Icon>
+                    <ui:SymbolIcon Symbol="CheckmarkCircle24" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <MenuItem Command="{Binding ViewModel.DesmarcarRegistradasCommand, Mode=OneTime}" Header="Desmarcar registro" />
+            <MenuItem
+                Command="{Binding ViewModel.RegistrarNaPlanilhaCommand, Mode=OneTime}"
+                Header="Registrar na planilha"
+                Visibility="{Binding ViewModel.MostrarColunaPlanilha, Converter={StaticResource BoolParaVisibilidade}}">
+                <MenuItem.Icon>
+                    <ui:SymbolIcon Symbol="CloudArrowUp24" />
+                </MenuItem.Icon>
+            </MenuItem>
+            <Separator />
+            <MenuItem
+                Command="{Binding ViewModel.ExcluirCommand, Mode=OneTime}"
+                Header="Excluir"
+                InputGestureText="Del">
+                <MenuItem.Icon>
+                    <ui:SymbolIcon Symbol="Delete24" />
+                </MenuItem.Icon>
+            </MenuItem>
+        </ContextMenu>
     </Page.Resources>
 
     <Grid Margin="0,0,0,16">
@@ -107,10 +207,35 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <controles:BarraFiltros x:Name="BarraDeFiltros" DataContext="{Binding ViewModel.Filtros, Mode=OneTime}" />
-            <ui:Button
+
+            <!--  Lista | Quadro (Ctrl+L), tarefa 40  -->
+            <StackPanel
                 Grid.Column="1"
+                Margin="8,0,0,8"
+                VerticalAlignment="Top"
+                Orientation="Horizontal">
+                <ToggleButton
+                    Height="32"
+                    Padding="10,0"
+                    IsChecked="{Binding ViewModel.ModoLista, Mode=TwoWay}"
+                    ToolTip="Lista (Ctrl+L alterna)">
+                    <ui:SymbolIcon FontSize="16" Symbol="TextBulletListLtr24" />
+                </ToggleButton>
+                <ToggleButton
+                    Height="32"
+                    Margin="2,0,0,0"
+                    Padding="10,0"
+                    IsChecked="{Binding ViewModel.ModoQuadroBotao, Mode=TwoWay}"
+                    ToolTip="Quadro Kanban (Ctrl+L alterna)">
+                    <ui:SymbolIcon FontSize="16" Symbol="Board24" />
+                </ToggleButton>
+            </StackPanel>
+
+            <ui:Button
+                Grid.Column="2"
                 Margin="8,0,0,8"
                 VerticalAlignment="Top"
                 Appearance="Primary"
@@ -124,6 +249,8 @@
         <ui:DataGrid
             x:Name="Grade"
             Grid.Row="1"
+            ContextMenu="{StaticResource MenuAtividade}"
+            Visibility="{Binding ViewModel.ModoLista, Converter={StaticResource BoolParaVisibilidade}}"
             AutoGenerateColumns="False"
             CanUserAddRows="False"
             CanUserDeleteRows="False"
@@ -165,102 +292,6 @@
                     Modifiers="Control" />
             </ui:DataGrid.InputBindings>
 
-            <ui:DataGrid.ContextMenu>
-                <ContextMenu>
-                    <MenuItem
-                        Command="{Binding ViewModel.EditarCommand, Mode=OneTime}"
-                        Header="Editar"
-                        InputGestureText="Enter">
-                        <MenuItem.Icon>
-                            <ui:SymbolIcon Symbol="Edit24" />
-                        </MenuItem.Icon>
-                    </MenuItem>
-                    <MenuItem
-                        Command="{Binding ViewModel.AlternarCronometroCommand, Mode=OneTime}"
-                        Header="Iniciar / pausar cronômetro"
-                        InputGestureText="Ctrl+T">
-                        <MenuItem.Icon>
-                            <ui:SymbolIcon Symbol="Timer24" />
-                        </MenuItem.Icon>
-                    </MenuItem>
-                    <MenuItem
-                        Command="{Binding ViewModel.RepetirHojeCommand, Mode=OneTime}"
-                        Header="Repetir hoje"
-                        InputGestureText="Ctrl+D">
-                        <MenuItem.Icon>
-                            <ui:SymbolIcon Symbol="ArrowRepeatAll24" />
-                        </MenuItem.Icon>
-                    </MenuItem>
-                    <MenuItem Command="{Binding ViewModel.VerTotalAtividadeCommand, Mode=OneTime}" Header="Ver total desta atividade">
-                        <MenuItem.Icon>
-                            <ui:SymbolIcon Symbol="ChartMultiple24" />
-                        </MenuItem.Icon>
-                    </MenuItem>
-                    <MenuItem Command="{Binding ViewModel.CopiarDescricaoDaLinhaCommand, Mode=OneTime}" Header="Copiar descrição">
-                        <MenuItem.Icon>
-                            <ui:SymbolIcon Symbol="Copy24" />
-                        </MenuItem.Icon>
-                    </MenuItem>
-                    <MenuItem Command="{Binding ViewModel.CopiarMinutosDaLinhaCommand, Mode=OneTime}" Header="Copiar minutos" />
-                    <Separator />
-                    <MenuItem
-                        Command="{Binding ViewModel.ConcluirCommand, Mode=OneTime}"
-                        Header="Concluir"
-                        InputGestureText="Ctrl+Enter">
-                        <MenuItem.Icon>
-                            <ui:SymbolIcon Symbol="TaskListSquareLtr24" />
-                        </MenuItem.Icon>
-                    </MenuItem>
-                    <MenuItem Header="Status">
-                        <MenuItem Command="{Binding ViewModel.MarcarAFazerCommand, Mode=OneTime}" Header="A fazer" />
-                        <MenuItem Command="{Binding ViewModel.MarcarExecutandoCommand, Mode=OneTime}" Header="Executando" />
-                        <MenuItem Command="{Binding ViewModel.ConcluirCommand, Mode=OneTime}" Header="Concluída" />
-                    </MenuItem>
-                    <MenuItem
-                        Command="{Binding ViewModel.MoverParaCimaCommand, Mode=OneTime}"
-                        Header="Mover para cima"
-                        InputGestureText="Alt+↑">
-                        <MenuItem.Icon>
-                            <ui:SymbolIcon Symbol="ArrowUp24" />
-                        </MenuItem.Icon>
-                    </MenuItem>
-                    <MenuItem
-                        Command="{Binding ViewModel.MoverParaBaixoCommand, Mode=OneTime}"
-                        Header="Mover para baixo"
-                        InputGestureText="Alt+↓">
-                        <MenuItem.Icon>
-                            <ui:SymbolIcon Symbol="ArrowDown24" />
-                        </MenuItem.Icon>
-                    </MenuItem>
-                    <Separator />
-                    <MenuItem
-                        Command="{Binding ViewModel.MarcarRegistradasCommand, Mode=OneTime}"
-                        Header="Marcar como registrada"
-                        InputGestureText="Ctrl+R">
-                        <MenuItem.Icon>
-                            <ui:SymbolIcon Symbol="CheckmarkCircle24" />
-                        </MenuItem.Icon>
-                    </MenuItem>
-                    <MenuItem Command="{Binding ViewModel.DesmarcarRegistradasCommand, Mode=OneTime}" Header="Desmarcar registro" />
-                    <MenuItem
-                        Command="{Binding ViewModel.RegistrarNaPlanilhaCommand, Mode=OneTime}"
-                        Header="Registrar na planilha"
-                        Visibility="{Binding ViewModel.MostrarColunaPlanilha, Converter={StaticResource BoolParaVisibilidade}}">
-                        <MenuItem.Icon>
-                            <ui:SymbolIcon Symbol="CloudArrowUp24" />
-                        </MenuItem.Icon>
-                    </MenuItem>
-                    <Separator />
-                    <MenuItem
-                        Command="{Binding ViewModel.ExcluirCommand, Mode=OneTime}"
-                        Header="Excluir"
-                        InputGestureText="Del">
-                        <MenuItem.Icon>
-                            <ui:SymbolIcon Symbol="Delete24" />
-                        </MenuItem.Icon>
-                    </MenuItem>
-                </ContextMenu>
-            </ui:DataGrid.ContextMenu>
 
             <ui:DataGrid.GroupStyle>
                 <GroupStyle>
@@ -615,12 +646,19 @@
             </ui:DataGrid.Columns>
         </ui:DataGrid>
 
+        <!--  Quadro Kanban (alternativa à lista)  -->
+        <paineis:QuadroAtividades
+            x:Name="Quadro"
+            Grid.Row="1"
+            ContextMenu="{StaticResource MenuAtividade}"
+            Visibility="{Binding ViewModel.ModoQuadro, Converter={StaticResource BoolParaVisibilidade}}" />
+
         <!--  Estado vazio  -->
         <StackPanel
             Grid.Row="1"
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
-            Visibility="{Binding ViewModel.SemAtividades, Converter={StaticResource BoolParaVisibilidade}}">
+            Visibility="{Binding ViewModel.MostrarEstadoVazio, Converter={StaticResource BoolParaVisibilidade}}">
             <ui:SymbolIcon
                 HorizontalAlignment="Center"
                 FontSize="48"

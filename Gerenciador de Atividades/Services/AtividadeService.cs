@@ -19,6 +19,9 @@ public interface IAtividadeService
     /// </summary>
     Atividade CriarCopiaParaHoje(Atividade origem, out string? aviso);
 
+    /// <summary>Igual ao <see cref="CriarCopiaParaHoje"/>, mas para outra data (Ctrl+arrastar no quadro por dia).</summary>
+    Atividade CriarCopia(Atividade origem, DateOnly data, out string? aviso);
+
     /// <summary>
     /// Valida, aplica as regras (projeto × tipo, data de registro, registrar conclui) e grava. Retorna a atividade salva.
     /// </summary>
@@ -54,10 +57,14 @@ public class AtividadeService(
         };
     }
 
-    public Atividade CriarCopiaParaHoje(Atividade origem, out string? aviso)
+    public Atividade CriarCopiaParaHoje(Atividade origem, out string? aviso) =>
+        CriarCopia(origem, DateOnly.FromDateTime(Agora), out aviso);
+
+    public Atividade CriarCopia(Atividade origem, DateOnly data, out string? aviso)
     {
         aviso = null;
         var copia = CriarNova();
+        copia.Data = data;
         copia.Descricao = origem.Descricao;
         copia.Observacoes = origem.Observacoes;
         copia.TempoPrevistoSegundos = origem.TempoPrevistoSegundos;

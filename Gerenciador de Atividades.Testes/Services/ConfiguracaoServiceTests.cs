@@ -65,4 +65,17 @@ public class ConfiguracaoServiceTests : IDisposable
     {
         Assert.Throws<InvalidOperationException>(() => _servico.DiasUteis = new HashSet<DayOfWeek>());
     }
+
+    [Fact]
+    public void VisualizacaoEAgrupamentoDoQuadro_PadraoEGravacao()
+    {
+        Assert.Equal(VisualizacaoAtividades.Lista, _servico.Visualizacao);
+        Assert.Equal(AgrupamentoQuadro.Status, _servico.AgrupamentoDoQuadro);
+
+        _servico.Visualizacao = VisualizacaoAtividades.Quadro;
+        _servico.AgrupamentoDoQuadro = AgrupamentoQuadro.Dia;
+
+        Assert.Equal(VisualizacaoAtividades.Quadro, _servico.Visualizacao);
+        Assert.Equal(AgrupamentoQuadro.Dia, _servico.AgrupamentoDoQuadro);
+    }
 }

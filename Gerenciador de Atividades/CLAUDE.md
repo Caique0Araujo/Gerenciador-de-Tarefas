@@ -143,6 +143,12 @@ Legenda de prioridade: **[MVP]** essencial para a primeira versão · **[V2]** l
 - Ordenação por qualquer coluna; padrão: data mais recente primeiro.
 - **Rodapé com totalizador** do que está filtrado: quantidade de atividades, tempo total e tempo ainda não registrado.
 - Duplo clique (ou `Enter`) abre a edição; seleção múltipla para ações em lote.
+- **Quadro Kanban** [V2] (alternativa à lista, `Ctrl+L`; o app lembra a última escolha): cartões em colunas
+  **por status** (A fazer · Executando · Concluída — esta só com a semana atual) ou **por dia** (dias úteis da semana
+  escolhida, com navegação de semana; lançamentos em dias não úteis vão para uma coluna extra). Arrastar muda o status
+  ou a data (e a ordem no dia); Ctrl+arrastar no modo por dia copia (regras do "Repetir hoje", com a data da coluna).
+  Botão + por coluna, totais por coluna, cronômetro, seletor de status, copiar minutos e planilha no cartão. Filtros,
+  painel, atalhos e menu de contexto são os mesmos da lista; no modo por dia, a semana substitui o filtro de período.
 - **Copiar da grade** [V2]: botão 📋 nas células de Descrição e Minutos (aparece com o mouse sobre a linha ou com a
   linha selecionada) e itens "Copiar descrição/minutos" no botão direito. Se a linha faz parte de uma seleção múltipla,
   copia todas as selecionadas, uma por linha, na ordem da grade.
@@ -251,6 +257,8 @@ Tela **"Relatórios"** (aba própria), respeitando os mesmos filtros da listagem
   | `Ctrl+Enter` | Concluir a selecionada (pausa e soma o cronômetro, se estiver nela) |
   | `Alt+↑` / `Alt+↓` | Mover a atividade para cima/baixo dentro do dia (ordem manual) |
   | `Alt+S` | Abrir a lista de status da atividade selecionada |
+  | `Ctrl+L` | Alternar entre lista e quadro Kanban |
+  | Setas / `Alt+←` `Alt+→` (quadro) | Andar entre os cartões / levar o cartão para a coluna ao lado |
   | `F1` | Lista de atalhos |
 
   `Ctrl+N`, `Ctrl+Shift+D` e `F1` funcionam em qualquer tela; `Ctrl+D`, `Ctrl+R`, `Ctrl+T`, `Ctrl+Enter`, `Alt+↑/↓`, `Alt+S`, `Del`, `Enter`/`F2` valem com o foco na grade.

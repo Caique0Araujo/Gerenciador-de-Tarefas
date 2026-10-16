@@ -17,6 +17,8 @@ somam o tempo investido em cada card.
   - Digitar `FSL-123 …` seleciona o projeto pela **sigla do Jira**, e `123 …` completa para `FSL-123 – …`.
   - Sugestões a partir das descrições anteriores.
 - **Cronômetro**: ▶/⏸ em cada atividade, tempo ao vivo na barra superior, sobrevive a fechar o app e avisa se ficou esquecido ligado.
+- **Quadro Kanban** (`Ctrl+L`): as mesmas atividades em cartões, por status ou pelos dias da semana, com arrastar e
+  soltar (muda status/data; Ctrl+arrastar copia para outro dia).
 - **Repetir hoje** (`Ctrl+D`): copia atividades recorrentes com a data de hoje e o tempo zerado.
 - **Controle de registro**: marca o que já foi lançado no sistema oficial, com indicador "HH:MM a registrar".
 - **Registro em planilhas do Google Sheets** (opcional): botão em cada atividade que adiciona uma linha na planilha

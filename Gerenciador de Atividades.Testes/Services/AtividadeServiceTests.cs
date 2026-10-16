@@ -250,4 +250,22 @@ public class AtividadeServiceTests : IDisposable
         _servico.Salvar(atividade);
         Assert.Equal(StatusAtividade.Executando, _atividades.Obter(atividade.Id)!.Status);
     }
+
+    // ---------------- Cópia para outra data (tarefa 40) ----------------
+
+    [Fact]
+    public void CriarCopia_ParaOutraData_ZeraTempoEUsaAData()
+    {
+        var origem = _servico.Salvar(new Atividade { Data = new DateOnly(2026, 10, 9), TipoId = _reunioes.Id, CicloId = _cicloAtual, Descricao = "Daily", DuracaoSegundos = 900, Registrado = true, TempoPrevistoSegundos = 600 });
+
+        var copia = _servico.CriarCopia(origem, new DateOnly(2026, 10, 14), out var aviso);
+
+        Assert.Null(aviso);
+        Assert.Equal(new DateOnly(2026, 10, 14), copia.Data);
+        Assert.Equal(0, copia.DuracaoSegundos);
+        Assert.False(copia.Registrado);
+        Assert.Equal(StatusAtividade.AFazer, copia.Status);
+        Assert.Equal(600, copia.TempoPrevistoSegundos);
+        Assert.Equal("Daily", copia.Descricao);
+    }
 }

@@ -26,6 +26,8 @@ public partial class AtividadesViewModel : ViewModelBase
     private readonly ICronometroService _cronometro;
     private readonly IFluxoCronometroService _fluxoCronometro;
     private readonly IRegistroPlanilhaService _registroPlanilha;
+    private readonly IConfiguracaoService _configuracoes;
+    private readonly TimeProvider _relogio;
     private int _versaoCarga;
     private List<Atividade>? _ultimaExclusao;
 
@@ -42,9 +44,14 @@ public partial class AtividadesViewModel : ViewModelBase
         ICronometroService cronometro,
         IFluxoCronometroService fluxoCronometro,
         IRegistroPlanilhaService registroPlanilha,
+        IConfiguracaoService configuracoes,
+        TimeProvider relogio,
         IMessenger mensageiro)
     {
         _registroPlanilha = registroPlanilha;
+        _configuracoes = configuracoes;
+        _relogio = relogio;
+        CarregarPreferenciasDoQuadro();
         _agrupamento = agrupamento;
         _cronometro = cronometro;
         _fluxoCronometro = fluxoCronometro;
@@ -94,7 +101,7 @@ public partial class AtividadesViewModel : ViewModelBase
     public event Action? FocarBusca;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SemAtividades))]
+    [NotifyPropertyChangedFor(nameof(SemAtividades), nameof(MostrarEstadoVazio))]
     private List<AtividadeItemViewModel> _itens;
 
     /// <summary>Visão agrupada por dia usada pela grade.</summary>
@@ -105,7 +112,7 @@ public partial class AtividadesViewModel : ViewModelBase
     private AtividadeItemViewModel? _selecionada;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SemAtividades))]
+    [NotifyPropertyChangedFor(nameof(SemAtividades), nameof(MostrarEstadoVazio))]
     private bool _carregando;
 
     [ObservableProperty]
@@ -153,6 +160,7 @@ public partial class AtividadesViewModel : ViewModelBase
     {
         var versao = ++_versaoCarga;
         var filtro = Filtros.CriarFiltro();
+        AjustarFiltroDoQuadro(filtro);
         var idSelecionado = selecionarId ?? Selecionada?.Id;
 
         Carregando = true;
@@ -186,12 +194,18 @@ public partial class AtividadesViewModel : ViewModelBase
             Itens = itens;
             AtualizarCronometroNasLinhas();
             ItensView = CriarVisao(itens);
+            AtualizarQuadro();
             AtualizarResumo();
             OnPropertyChanged(nameof(TextoEstadoVazio));
 
             if (idSelecionado is int id && itens.FirstOrDefault(i => i.Id == id) is { } item)
             {
                 Selecionada = item;
+                if (ModoQuadro)
+                {
+                    SelecionarNoQuadro(item, alternar: false);
+                }
+
                 if (selecionarId is not null)
                 {
                     RolarParaItem?.Invoke(item);
