@@ -43,3 +43,7 @@ publicá-los numa **Release** do repositório.
 - Ajuste (16/10/2026): as tags `1.2.6` e `1.3.1` foram criadas sem o "v" e não dispararam o workflow (o filtro era
   só `v*.*.*`). Agora o gatilho aceita `v*.*.*` e `[0-9]*.[0-9]*.[0-9]*`, e a Release usa o nome da própria tag (antes
   criaria uma segunda tag `v…`). Passo a passo completo de publicação (sem branch nova; tag no `master`) no PUBLICACAO.md.
+- Ajuste (17/10/2026): uma execução manual sem versão usou o `<Version>` do `.csproj` (1.0.0, nunca atualizado no
+  repositório) e publicou a Release `v1.0.0` com o código novo. A versão passou a ser **obrigatória** na execução
+  manual. Pendente de confirmação: tag `v1.3.3` enviada deu 403 ao criar a Release (tag já existente), enquanto a
+  manual com tag nova funcionou — teste sugerido: Run workflow com 1.3.3.

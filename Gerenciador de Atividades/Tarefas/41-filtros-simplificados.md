@@ -1,6 +1,6 @@
 # 41 – Filtros mais simples (menos informação na tela)
 
-**Fase:** 2 – Backlog do uso · **Status:** 🔎 Aguardando verificação · **Depende de:** 10, 40 · **Referência:** CLAUDE.md §4.2
+**Fase:** 2 – Backlog do uso · **Status:** ✅ Concluída (verificada pelo usuário em 17/10/2026) · **Depende de:** 10, 40 · **Referência:** CLAUDE.md §4.2
 **Origem:** sugestão de um colega do usuário em 17/10/2026: os filtros da listagem estão confusos, com "muita
 informação na tela".
 

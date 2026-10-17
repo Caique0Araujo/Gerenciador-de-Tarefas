@@ -73,7 +73,7 @@ A especificação completa está no [`CLAUDE.md`](../CLAUDE.md); cada tarefa ref
 | 38 | [Gerar o instalador pelo GitHub Actions](38-instalador-github-actions.md) | 30 | ✅ |
 | 39 | [Trocar o status com um clique (estilo Jira) e "Registrado" concluindo](39-status-rapido-e-registrado-conclui.md) | 35 | ✅ |
 | 40 | [Visualização em quadro Kanban (alternativa à lista)](40-quadro-kanban.md) | 35, 39 | ✅ |
-| 41 | [Filtros mais simples (menos informação na tela)](41-filtros-simplificados.md) | 10, 40 | 🔎 |
+| 41 | [Filtros mais simples (menos informação na tela)](41-filtros-simplificados.md) | 10, 40 | ✅ |
 
 ### Fase 3 – Extras
 

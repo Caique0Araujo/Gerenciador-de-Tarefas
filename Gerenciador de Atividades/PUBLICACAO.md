@@ -81,7 +81,7 @@ continuam servindo só para desenvolver (ex.: `kanban`), como já está sendo fe
 
 ### Disparar na mão (sem tag)
 GitHub → aba **Actions** → **Publicar instalador** → **Run workflow** → escolha a branch `master`, informe a versão
-(ex.: `1.4.0`; vazio usa a do `.csproj`) e deixe marcado "Criar/atualizar a Release". A tag `v1.4.0` é criada sozinha
+(ex.: `1.4.0`; **obrigatória** — vazia, a execução para com aviso) e deixe marcado "Criar/atualizar a Release". A tag `v1.4.0` é criada sozinha
 no commit escolhido. Útil para refazer uma versão que falhou: rodar de novo para uma versão que já tem Release
 substitui os arquivos dela.
 

@@ -16,8 +16,8 @@ on:
   workflow_dispatch:
     inputs:
       versao:
-        description: 'Versão no formato MAIOR.MENOR.CORREÇÃO (ex.: 1.2.0). Vazio = a versão do .csproj.'
-        required: false
+        description: 'Versão no formato MAIOR.MENOR.CORREÇÃO (ex.: 1.4.0). Obrigatória.'
+        required: true
         type: string
       criar_release:
         description: 'Criar/atualizar a Release vX.Y.Z com os arquivos (desmarcado = só o artefato da execução)'
@@ -77,9 +77,11 @@ jobs:
             $versao = "$env:VERSAO_INFORMADA".Trim()
           }
 
+          # Sem versão informada não publica: o <Version> do .csproj não é atualizado no repositório (fica 1.0.0)
+          # e geraria uma Release com o número errado.
           if (-not $versao) {
-            $csproj = Get-Content -Raw 'Gerenciador de Atividades/Gerenciador de Atividades.csproj'
-            $versao = [regex]::Match($csproj, '<Version>([^<]+)</Version>').Groups[1].Value.Trim()
+            Write-Error 'Informe a versão (ex.: 1.4.0) no campo "versao" do Run workflow.'
+            exit 1
           }
 
           if ($versao -notmatch '^\d+\.\d+\.\d+$') {
