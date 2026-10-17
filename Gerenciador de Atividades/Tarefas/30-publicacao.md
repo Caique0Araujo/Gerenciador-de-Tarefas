@@ -1,6 +1,6 @@
 # 30 – Empacotamento e publicação
 
-**Fase:** 2 – Produtividade · **Status:** 🔎 Aguardando verificação · **Depende de:** 21 · **Referência:** CLAUDE.md §6.1
+**Fase:** 2 – Produtividade · **Status:** ✅ Concluída (verificada pelo usuário em 17/10/2026) · **Depende de:** 21 · **Referência:** CLAUDE.md §6.1
 
 ## Objetivo
 Gerar uma versão instalável/portátil.

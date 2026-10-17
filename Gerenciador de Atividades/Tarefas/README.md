@@ -51,15 +51,15 @@ A especificação completa está no [`CLAUDE.md`](../CLAUDE.md); cada tarefa ref
 
 | # | Tarefa | Depende de | Status |
 |---|---|---|---|
-| 22 | [Cronômetro](22-cronometro.md) | 21 | 🔎 |
+| 22 | [Cronômetro](22-cronometro.md) | 21 | ✅ |
 | 23 | [Importar da planilha atual](23-importar-planilha.md) _(opcional)_ | 21 | ⬜ |
 | 24 | [Exportação CSV/Excel](24-exportacao.md) | 18 | ⬜ |
 | 25 | [Backup automático e manual](25-backup.md) | 21 | ⬜ |
-| 26 | [Ícone na bandeja do sistema](26-bandeja.md) | 22 | 🔎 |
+| 26 | [Ícone na bandeja do sistema](26-bandeja.md) | 22 | ✅ |
 | 27 | [Filtros favoritos](27-filtros-favoritos.md) | 10 | ⬜ |
 | 28 | [Relatórios por Dia e por Ciclo](28-relatorios-dia-ciclo.md) | 18 | ⬜ |
 | 29 | [Modelo do resumo da daily configurável](29-modelo-resumo.md) | 17, 20 | ⬜ |
-| 30 | [Empacotamento e publicação](30-publicacao.md) | 21 | 🔎 |
+| 30 | [Empacotamento e publicação](30-publicacao.md) | 21 | ✅ |
 
 ### Fase 2 – Backlog do uso (anotações de 13/10/2026)
 
@@ -70,9 +70,10 @@ A especificação completa está no [`CLAUDE.md`](../CLAUDE.md); cada tarefa ref
 | 35 | [Ordem manual (prioridade) e status (com "Executando" automático)](35-prioridade-e-status.md) | 22 | ✅ |
 | 36 | [Copiar minutos e descrição direto da listagem](36-copiar-minutos-e-descricao.md) | 09, 35 | ✅ |
 | 37 | [Registrar atividade em planilhas do Google Sheets (por tipo)](37-registrar-no-google-sheets.md) | 20, 35, 36 | 🔎 |
-| 38 | [Gerar o instalador pelo GitHub Actions](38-instalador-github-actions.md) | 30 | 🔎 |
-| 39 | [Trocar o status com um clique (estilo Jira) e "Registrado" concluindo](39-status-rapido-e-registrado-conclui.md) | 35 | 🔎 |
-| 40 | [Visualização em quadro Kanban (alternativa à lista)](40-quadro-kanban.md) | 35, 39 | 🔎 |
+| 38 | [Gerar o instalador pelo GitHub Actions](38-instalador-github-actions.md) | 30 | ✅ |
+| 39 | [Trocar o status com um clique (estilo Jira) e "Registrado" concluindo](39-status-rapido-e-registrado-conclui.md) | 35 | ✅ |
+| 40 | [Visualização em quadro Kanban (alternativa à lista)](40-quadro-kanban.md) | 35, 39 | ✅ |
+| 41 | [Filtros mais simples (menos informação na tela)](41-filtros-simplificados.md) | 10, 40 | 🔎 |
 
 ### Fase 3 – Extras
 

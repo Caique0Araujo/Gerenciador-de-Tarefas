@@ -159,7 +159,11 @@ Legenda de prioridade: **[MVP]** essencial para a primeira versão · **[V2]** l
 - Filtros combináveis: Ciclo (incluindo "Todos"), período de datas (com atalhos: Hoje, Ontem, Esta semana, Semana passada,
   Este mês), Projeto (múltipla seleção, incluindo "Geral"), Tipo (múltipla seleção), Registrado (Todos / Sim / Não), busca de texto livre (Descrição e Observações).
 - Aplicação instantânea (sem botão "Filtrar"), com pequeno atraso na busca de texto para não travar.
-- Filtros ativos mostrados como **chips** removíveis + botão "Limpar filtros" (volta para o ciclo atual).
+- **Barra enxuta** (tarefa 41, estilo Linear/Notion): busca + filtros **fixados na barra** + botão **"Filtros (n)"**
+  (`Ctrl+Shift+F`) com o painel dos demais. Cada filtro tem um alfinete 📌 no painel para fixar/desafixar; também em
+  Configurações → Filtros. Padrão: só o **Período** na barra. A escolha vale para Atividades e Relatórios.
+- Filtros ativos **que estão no painel** viram **chips** removíveis (os fixados já estão à vista; o padrão não vira
+  chip) + "Limpar filtros" (volta para o ciclo atual). Sem filtros além do padrão, a linha de chips some.
 - [V2] Salvar filtros favoritos (ex.: "Não registradas do ciclo").
 
 ### 4.3 Criar / editar / excluir [MVP]
@@ -258,6 +262,7 @@ Tela **"Relatórios"** (aba própria), respeitando os mesmos filtros da listagem
   | `Alt+↑` / `Alt+↓` | Mover a atividade para cima/baixo dentro do dia (ordem manual) |
   | `Alt+S` | Abrir a lista de status da atividade selecionada |
   | `Ctrl+L` | Alternar entre lista e quadro Kanban |
+  | `Ctrl+Shift+F` | Abrir o painel de filtros |
   | Setas / `Alt+←` `Alt+→` (quadro) | Andar entre os cartões / levar o cartão para a coluna ao lado |
   | `F1` | Lista de atalhos |
 

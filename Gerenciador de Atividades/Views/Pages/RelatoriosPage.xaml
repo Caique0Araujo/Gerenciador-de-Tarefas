@@ -19,6 +19,14 @@
     ScrollViewer.CanContentScroll="False"
     mc:Ignorable="d">
 
+    <Page.InputBindings>
+        <!--  Ctrl+Shift+F abre o painel de filtros (tarefa 41)  -->
+        <KeyBinding
+            Key="F"
+            Command="{Binding ViewModel.Filtros.AbrirPainelCommand, Mode=OneTime}"
+            Modifiers="Control+Shift" />
+    </Page.InputBindings>
+
     <Page.Resources>
         <!--  Cartão de indicador (número grande + legenda)  -->
         <Style x:Key="CartaoIndicador" BasedOn="{StaticResource Cartao}" TargetType="Border">

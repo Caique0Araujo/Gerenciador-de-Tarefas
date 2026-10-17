@@ -4,19 +4,92 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:servicos="clr-namespace:Gerenciador_de_Atividades.Services"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:vm="clr-namespace:Gerenciador_de_Atividades.ViewModels"
     d:DataContext="{d:DesignInstance vm:FiltrosViewModel, IsDesignTimeCreatable=False}"
     d:DesignWidth="900"
     mc:Ignorable="d">
 
+    <!--
+        Barra de filtros (tarefa 41, estilo Linear/Notion): busca + filtros fixados na barra + botão "Filtros" com o
+        painel dos demais. O alfinete de cada filtro (no painel) fixa ou desafixa; a escolha é lembrada.
+        Filtros ativos que estão no painel aparecem como chips; sem filtros além do padrão, a linha de chips some.
+    -->
+
     <UserControl.Resources>
-        <!--  Itens marcáveis dos menus de múltipla escolha (projeto, tipo, status)  -->
-        <Style x:Key="ItemMarcavel" TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}">
+        <!--  Itens marcáveis dos menus de múltipla escolha da barra (projeto, tipo, status)  -->
+        <Style
+            x:Key="ItemMarcavel"
+            BasedOn="{StaticResource {x:Type MenuItem}}"
+            TargetType="MenuItem">
             <Setter Property="Header" Value="{Binding Nome}" />
             <Setter Property="IsCheckable" Value="True" />
             <Setter Property="IsChecked" Value="{Binding Selecionado, Mode=TwoWay}" />
             <Setter Property="StaysOpenOnClick" Value="True" />
+        </Style>
+
+        <!--  Caixas marcáveis do painel (projeto, tipo, status)  -->
+        <DataTemplate x:Key="OpcaoMarcavel" DataType="{x:Type vm:OpcaoSelecionavel}">
+            <CheckBox
+                MinWidth="0"
+                Margin="0,0,14,4"
+                Content="{Binding Nome}"
+                IsChecked="{Binding Selecionado}" />
+        </DataTemplate>
+
+        <ItemsPanelTemplate x:Key="PainelQuebraLinha">
+            <WrapPanel />
+        </ItemsPanelTemplate>
+
+        <Style x:Key="RotuloPainel" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,6,12,0" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
+        <!--  Alfinete do painel: marcado = filtro fixado na barra (template próprio, sem depender do estilo do tema)  -->
+        <Style x:Key="BotaoAlfinete" TargetType="ToggleButton">
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Margin" Value="8,0,0,6" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="ToolTip" Value="Fixar na barra" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border
+                            x:Name="Fundo"
+                            Background="Transparent"
+                            CornerRadius="4">
+                            <ui:SymbolIcon
+                                x:Name="Icone"
+                                FontSize="16"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Symbol="Pin24" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Fundo" Property="Background" Value="{DynamicResource SubtleFillColorSecondaryBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Icone" Property="Filled" Value="True" />
+                                <Setter TargetName="Icone" Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                <Setter Property="ToolTip" Value="Fixado na barra: clique para devolver ao painel" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="TextoFixado" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,6,0,0" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="FontStyle" Value="Italic" />
+            <Setter Property="Foreground" Value="{DynamicResource TextFillColorTertiaryBrush}" />
+            <Setter Property="Text" Value="Fixado na barra" />
         </Style>
     </UserControl.Resources>
 
@@ -31,44 +104,50 @@
                 PlaceholderText="Buscar descrição ou observação (Ctrl+F)"
                 Text="{Binding Texto, UpdateSourceTrigger=PropertyChanged}" />
 
+            <!--  ===== Filtros fixados na barra (cada um só aparece se estiver fixado) =====  -->
             <ComboBox
-                MinWidth="190"
+                MinWidth="170"
                 Margin="0,0,8,8"
                 DisplayMemberPath="Nome"
                 ItemsSource="{Binding OpcoesCiclo}"
                 SelectedItem="{Binding Ciclo}"
-                ToolTip="Ciclo" />
-
-            <ComboBox
-                MinWidth="160"
-                Margin="0,0,8,8"
-                DisplayMemberPath="Nome"
-                ItemsSource="{Binding OpcoesPeriodo, Mode=OneTime}"
-                SelectedItem="{Binding Periodo}"
-                ToolTip="Período" />
+                ToolTip="Ciclo"
+                Visibility="{Binding NaBarraCiclo, Converter={StaticResource BoolParaVisibilidade}}" />
 
             <StackPanel
                 Margin="0,0,8,8"
                 Orientation="Horizontal"
-                Visibility="{Binding PeriodoPersonalizado, Converter={StaticResource BoolParaVisibilidade}}">
-                <DatePicker
-                    Width="140"
-                    SelectedDate="{Binding DataInicio}"
-                    ToolTip="De" />
-                <TextBlock
-                    Margin="6,0"
-                    VerticalAlignment="Center"
-                    Text="a" />
-                <DatePicker
-                    Width="140"
-                    SelectedDate="{Binding DataFim}"
-                    ToolTip="Até" />
+                Visibility="{Binding NaBarraPeriodo, Converter={StaticResource BoolParaVisibilidade}}">
+                <ComboBox
+                    MinWidth="160"
+                    DisplayMemberPath="Nome"
+                    ItemsSource="{Binding OpcoesPeriodo, Mode=OneTime}"
+                    SelectedItem="{Binding Periodo}"
+                    ToolTip="Período" />
+                <StackPanel
+                    Margin="8,0,0,0"
+                    Orientation="Horizontal"
+                    Visibility="{Binding PeriodoPersonalizado, Converter={StaticResource BoolParaVisibilidade}}">
+                    <DatePicker
+                        Width="140"
+                        SelectedDate="{Binding DataInicio}"
+                        ToolTip="De" />
+                    <TextBlock
+                        Margin="6,0"
+                        VerticalAlignment="Center"
+                        Text="a" />
+                    <DatePicker
+                        Width="140"
+                        SelectedDate="{Binding DataFim}"
+                        ToolTip="Até" />
+                </StackPanel>
             </StackPanel>
 
             <ui:DropDownButton
                 Margin="0,0,8,8"
                 Content="{Binding ResumoProjetos}"
-                Icon="{ui:SymbolIcon Folder24}">
+                Icon="{ui:SymbolIcon Folder24}"
+                Visibility="{Binding NaBarraProjeto, Converter={StaticResource BoolParaVisibilidade}}">
                 <ui:DropDownButton.Flyout>
                     <ContextMenu
                         DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"
@@ -80,7 +159,8 @@
             <ui:DropDownButton
                 Margin="0,0,8,8"
                 Content="{Binding ResumoTipos}"
-                Icon="{ui:SymbolIcon Tag24}">
+                Icon="{ui:SymbolIcon Tag24}"
+                Visibility="{Binding NaBarraTipo, Converter={StaticResource BoolParaVisibilidade}}">
                 <ui:DropDownButton.Flyout>
                     <ContextMenu
                         DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"
@@ -92,7 +172,8 @@
             <ui:DropDownButton
                 Margin="0,0,8,8"
                 Content="{Binding ResumoStatus}"
-                Icon="{ui:SymbolIcon TaskListSquareLtr24}">
+                Icon="{ui:SymbolIcon TaskListSquareLtr24}"
+                Visibility="{Binding NaBarraStatus, Converter={StaticResource BoolParaVisibilidade}}">
                 <ui:DropDownButton.Flyout>
                     <ContextMenu
                         DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}"
@@ -107,11 +188,262 @@
                 DisplayMemberPath="Nome"
                 ItemsSource="{Binding OpcoesRegistrado, Mode=OneTime}"
                 SelectedItem="{Binding Registrado}"
-                ToolTip="Registro no sistema oficial" />
+                ToolTip="Registro no sistema oficial"
+                Visibility="{Binding NaBarraRegistrado, Converter={StaticResource BoolParaVisibilidade}}" />
+
+            <!--  ===== Botão "Filtros" + painel com os demais =====  -->
+            <Grid Margin="0,0,8,8">
+                <ToggleButton
+                    x:Name="BotaoFiltros"
+                    Height="34"
+                    Padding="10,0"
+                    IsChecked="{Binding PainelAberto, Mode=TwoWay}"
+                    ToolTip="Filtros (Ctrl+Shift+F)">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon
+                            Margin="0,0,6,0"
+                            FontSize="16"
+                            Symbol="Filter24" />
+                        <TextBlock VerticalAlignment="Center" Text="{Binding TextoBotaoFiltros}" />
+                        <ui:SymbolIcon
+                            Margin="6,1,0,0"
+                            FontSize="10"
+                            Symbol="ChevronDown24" />
+                    </StackPanel>
+                </ToggleButton>
+
+                <Popup
+                    x:Name="PainelFiltros"
+                    AllowsTransparency="True"
+                    IsOpen="{Binding PainelAberto, Mode=TwoWay}"
+                    Placement="Bottom"
+                    PlacementTarget="{Binding ElementName=BotaoFiltros}"
+                    PopupAnimation="Fade"
+                    StaysOpen="False"
+                    VerticalOffset="4">
+                    <Border
+                        Width="460"
+                        Padding="16,12"
+                        Background="{DynamicResource FlyoutBackground}"
+                        BorderBrush="{DynamicResource FlyoutBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    FontSize="15"
+                                    FontWeight="SemiBold"
+                                    Text="Filtros" />
+                                <ui:HyperlinkButton
+                                    Grid.Column="1"
+                                    Padding="6,2"
+                                    Command="{Binding LimparCommand, Mode=OneTime}"
+                                    Content="Limpar filtros"
+                                    Visibility="{Binding EhPadrao, Converter={StaticResource BoolInvertidoParaVisibilidade}}" />
+                            </Grid>
+                            <TextBlock
+                                Margin="0,0,0,10"
+                                Style="{StaticResource TextoAjuda}"
+                                Text="📌 fixa o filtro na barra (sempre visível); clique de novo para devolvê-lo ao painel." />
+
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="90" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <!--  Ciclo  -->
+                                <TextBlock Style="{StaticResource RotuloPainel}" Text="Ciclo" />
+                                <ComboBox
+                                    Grid.Column="1"
+                                    Margin="0,0,0,10"
+                                    DisplayMemberPath="Nome"
+                                    ItemsSource="{Binding OpcoesCiclo}"
+                                    SelectedItem="{Binding Ciclo}"
+                                    Visibility="{Binding NaBarraCiclo, Converter={StaticResource BoolInvertidoParaVisibilidade}}" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Style="{StaticResource TextoFixado}"
+                                    Visibility="{Binding NaBarraCiclo, Converter={StaticResource BoolParaVisibilidade}}" />
+
+                                <!--  Período  -->
+                                <TextBlock
+                                    Grid.Row="1"
+                                    Style="{StaticResource RotuloPainel}"
+                                    Text="Período" />
+                                <StackPanel
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    Margin="0,0,0,10"
+                                    Visibility="{Binding NaBarraPeriodo, Converter={StaticResource BoolInvertidoParaVisibilidade}}">
+                                    <ComboBox
+                                        DisplayMemberPath="Nome"
+                                        ItemsSource="{Binding OpcoesPeriodo, Mode=OneTime}"
+                                        SelectedItem="{Binding Periodo}" />
+                                    <StackPanel
+                                        Margin="0,6,0,0"
+                                        Orientation="Horizontal"
+                                        Visibility="{Binding PeriodoPersonalizado, Converter={StaticResource BoolParaVisibilidade}}">
+                                        <DatePicker
+                                            Width="140"
+                                            SelectedDate="{Binding DataInicio}"
+                                            ToolTip="De" />
+                                        <TextBlock
+                                            Margin="6,0"
+                                            VerticalAlignment="Center"
+                                            Text="a" />
+                                        <DatePicker
+                                            Width="140"
+                                            SelectedDate="{Binding DataFim}"
+                                            ToolTip="Até" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <TextBlock
+                                    Grid.Row="1"
+                                    Grid.Column="1"
+                                    Style="{StaticResource TextoFixado}"
+                                    Visibility="{Binding NaBarraPeriodo, Converter={StaticResource BoolParaVisibilidade}}" />
+
+                                <!--  Projeto  -->
+                                <TextBlock
+                                    Grid.Row="2"
+                                    Style="{StaticResource RotuloPainel}"
+                                    Text="Projeto" />
+                                <ItemsControl
+                                    Grid.Row="2"
+                                    Grid.Column="1"
+                                    Margin="0,6,0,8"
+                                    ItemTemplate="{StaticResource OpcaoMarcavel}"
+                                    ItemsPanel="{StaticResource PainelQuebraLinha}"
+                                    ItemsSource="{Binding OpcoesProjeto}"
+                                    Visibility="{Binding NaBarraProjeto, Converter={StaticResource BoolInvertidoParaVisibilidade}}" />
+                                <TextBlock
+                                    Grid.Row="2"
+                                    Grid.Column="1"
+                                    Style="{StaticResource TextoFixado}"
+                                    Visibility="{Binding NaBarraProjeto, Converter={StaticResource BoolParaVisibilidade}}" />
+
+                                <!--  Tipo  -->
+                                <TextBlock
+                                    Grid.Row="3"
+                                    Style="{StaticResource RotuloPainel}"
+                                    Text="Tipo" />
+                                <ItemsControl
+                                    Grid.Row="3"
+                                    Grid.Column="1"
+                                    Margin="0,6,0,8"
+                                    ItemTemplate="{StaticResource OpcaoMarcavel}"
+                                    ItemsPanel="{StaticResource PainelQuebraLinha}"
+                                    ItemsSource="{Binding OpcoesTipo}"
+                                    Visibility="{Binding NaBarraTipo, Converter={StaticResource BoolInvertidoParaVisibilidade}}" />
+                                <TextBlock
+                                    Grid.Row="3"
+                                    Grid.Column="1"
+                                    Style="{StaticResource TextoFixado}"
+                                    Visibility="{Binding NaBarraTipo, Converter={StaticResource BoolParaVisibilidade}}" />
+
+                                <!--  Status  -->
+                                <TextBlock
+                                    Grid.Row="4"
+                                    Style="{StaticResource RotuloPainel}"
+                                    Text="Status" />
+                                <ItemsControl
+                                    Grid.Row="4"
+                                    Grid.Column="1"
+                                    Margin="0,6,0,8"
+                                    ItemTemplate="{StaticResource OpcaoMarcavel}"
+                                    ItemsPanel="{StaticResource PainelQuebraLinha}"
+                                    ItemsSource="{Binding OpcoesStatus}"
+                                    Visibility="{Binding NaBarraStatus, Converter={StaticResource BoolInvertidoParaVisibilidade}}" />
+                                <TextBlock
+                                    Grid.Row="4"
+                                    Grid.Column="1"
+                                    Style="{StaticResource TextoFixado}"
+                                    Visibility="{Binding NaBarraStatus, Converter={StaticResource BoolParaVisibilidade}}" />
+
+                                <!--  Registrado  -->
+                                <TextBlock
+                                    Grid.Row="5"
+                                    Style="{StaticResource RotuloPainel}"
+                                    Text="Registro" />
+                                <ComboBox
+                                    Grid.Row="5"
+                                    Grid.Column="1"
+                                    DisplayMemberPath="Nome"
+                                    ItemsSource="{Binding OpcoesRegistrado, Mode=OneTime}"
+                                    SelectedItem="{Binding Registrado}"
+                                    Visibility="{Binding NaBarraRegistrado, Converter={StaticResource BoolInvertidoParaVisibilidade}}" />
+                                <TextBlock
+                                    Grid.Row="5"
+                                    Grid.Column="1"
+                                    Style="{StaticResource TextoFixado}"
+                                    Visibility="{Binding NaBarraRegistrado, Converter={StaticResource BoolParaVisibilidade}}" />
+
+                                <!--  Alfinetes  -->
+                                <ToggleButton
+                                    Grid.Column="2"
+                                    Style="{StaticResource BotaoAlfinete}"
+                                    Command="{Binding AlternarFixacaoCommand, Mode=OneTime}"
+                                    CommandParameter="{x:Static servicos:FiltroBarra.Ciclo}"
+                                    IsChecked="{Binding NaBarraCiclo, Mode=OneWay}" />
+                                <ToggleButton
+                                    Grid.Row="1"
+                                    Grid.Column="2"
+                                    Style="{StaticResource BotaoAlfinete}"
+                                    Command="{Binding AlternarFixacaoCommand, Mode=OneTime}"
+                                    CommandParameter="{x:Static servicos:FiltroBarra.Periodo}"
+                                    IsChecked="{Binding NaBarraPeriodo, Mode=OneWay}" />
+                                <ToggleButton
+                                    Grid.Row="2"
+                                    Grid.Column="2"
+                                    Style="{StaticResource BotaoAlfinete}"
+                                    Command="{Binding AlternarFixacaoCommand, Mode=OneTime}"
+                                    CommandParameter="{x:Static servicos:FiltroBarra.Projeto}"
+                                    IsChecked="{Binding NaBarraProjeto, Mode=OneWay}" />
+                                <ToggleButton
+                                    Grid.Row="3"
+                                    Grid.Column="2"
+                                    Style="{StaticResource BotaoAlfinete}"
+                                    Command="{Binding AlternarFixacaoCommand, Mode=OneTime}"
+                                    CommandParameter="{x:Static servicos:FiltroBarra.Tipo}"
+                                    IsChecked="{Binding NaBarraTipo, Mode=OneWay}" />
+                                <ToggleButton
+                                    Grid.Row="4"
+                                    Grid.Column="2"
+                                    Style="{StaticResource BotaoAlfinete}"
+                                    Command="{Binding AlternarFixacaoCommand, Mode=OneTime}"
+                                    CommandParameter="{x:Static servicos:FiltroBarra.Status}"
+                                    IsChecked="{Binding NaBarraStatus, Mode=OneWay}" />
+                                <ToggleButton
+                                    Grid.Row="5"
+                                    Grid.Column="2"
+                                    Style="{StaticResource BotaoAlfinete}"
+                                    Command="{Binding AlternarFixacaoCommand, Mode=OneTime}"
+                                    CommandParameter="{x:Static servicos:FiltroBarra.Registrado}"
+                                    IsChecked="{Binding NaBarraRegistrado, Mode=OneWay}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+            </Grid>
         </WrapPanel>
 
-        <!--  Filtros ativos  -->
-        <WrapPanel Orientation="Horizontal">
+        <!--  Filtros ativos que estão no painel (a linha some quando não há nenhum)  -->
+        <WrapPanel Orientation="Horizontal" Visibility="{Binding TemChips, Converter={StaticResource BoolParaVisibilidade}}">
             <ItemsControl ItemsSource="{Binding Chips}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>

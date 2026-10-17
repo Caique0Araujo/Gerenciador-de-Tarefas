@@ -1,6 +1,6 @@
 # 40 – Visualização em quadro Kanban (alternativa à lista)
 
-**Fase:** 2 – Backlog do uso · **Status:** 🔎 Aguardando verificação · **Depende de:** 35, 39 · **Referência:** CLAUDE.md §4.1, §4.2, §5
+**Fase:** 2 – Backlog do uso · **Status:** ✅ Concluída (verificada pelo usuário em 17/10/2026) · **Depende de:** 35, 39 · **Referência:** CLAUDE.md §4.1, §4.2, §5
 **Origem:** pedido do usuário em 16/10/2026.
 
 ## Objetivo

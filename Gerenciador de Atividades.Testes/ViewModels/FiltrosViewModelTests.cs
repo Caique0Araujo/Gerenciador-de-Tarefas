@@ -44,7 +44,9 @@ public class FiltrosViewModelTests : IDisposable
         Assert.Null(filtro.Registrado);
         Assert.False(filtro.FiltraProjeto);
         Assert.True(_filtros.EhPadrao);
-        Assert.Equal("Ciclo: Sprint 43 (atual)", Assert.Single(_filtros.Chips).Texto);
+        Assert.Empty(_filtros.Chips); // o padrão não vira chip (tarefa 41)
+        Assert.False(_filtros.TemChips);
+        Assert.Equal("Filtros", _filtros.TextoBotaoFiltros);
     }
 
     [Fact]
@@ -58,7 +60,8 @@ public class FiltrosViewModelTests : IDisposable
         Assert.True(filtro.IncluirGeral);
         Assert.Single(filtro.ProjetoIds!);
         Assert.Equal(2, _notificacoes);
-        Assert.Equal(3, _filtros.Chips.Count);
+        Assert.Equal(2, _filtros.Chips.Count);
+        Assert.Equal("Filtros (1)", _filtros.TextoBotaoFiltros);
         Assert.Equal("Projeto (2)", _filtros.ResumoProjetos);
         Assert.False(_filtros.EhPadrao);
     }
@@ -179,5 +182,72 @@ public class FiltrosViewModelTests : IDisposable
         _filtros.Limpar();
         Assert.Empty(_filtros.CriarFiltro().Status!);
         Assert.True(_filtros.EhPadrao);
+    }
+
+    // ---------------- Barra x painel (tarefa 41) ----------------
+
+    [Fact]
+    public void PorPadrao_SoOPeriodoFicaNaBarra_EFiltroDaBarraNaoViraChip()
+    {
+        Assert.True(_filtros.NaBarraPeriodo);
+        Assert.False(_filtros.NaBarraCiclo);
+        Assert.False(_filtros.NaBarraStatus);
+
+        _filtros.Periodo = _filtros.OpcoesPeriodo.Single(p => p.Valor == Periodo.EsteMes);
+
+        Assert.Empty(_filtros.Chips);               // está à vista na barra
+        Assert.Equal(0, _filtros.QuantidadeNoPainel);
+        Assert.False(_filtros.EhPadrao);
+    }
+
+    [Fact]
+    public void Desafixar_LevaOFiltroParaOPainel_EVoltaAVirarChip()
+    {
+        _filtros.Periodo = _filtros.OpcoesPeriodo.Single(p => p.Valor == Periodo.EsteMes);
+
+        _filtros.AlternarFixacaoCommand.Execute(FiltroBarra.Periodo);
+
+        Assert.False(_filtros.NaBarraPeriodo);
+        Assert.Contains(_filtros.Chips, c => c.Texto.StartsWith("Período"));
+        Assert.Equal("Filtros (1)", _filtros.TextoBotaoFiltros);
+
+        _filtros.AlternarFixacaoCommand.Execute(FiltroBarra.Periodo);
+        Assert.True(_filtros.NaBarraPeriodo);
+        Assert.Empty(_filtros.Chips);
+    }
+
+    [Fact]
+    public void OutroCiclo_ViraChip_ERemoverVoltaParaOAtual()
+    {
+        _filtros.Ciclo = _filtros.OpcoesCiclo.Single(o => o.Id == _s42);
+
+        var chip = Assert.Single(_filtros.Chips);
+        Assert.Equal("Ciclo: Sprint 42", chip.Texto);
+
+        chip.Remover.Execute(null);
+
+        Assert.Equal(_s43, _filtros.Ciclo!.Id);
+        Assert.True(_filtros.EhPadrao);
+    }
+
+    [Fact]
+    public void ComConfiguracao_FixacaoELembrada_EAvisaAsOutrasBarras()
+    {
+        var configuracoes = new ConfiguracaoService(new ConfiguracaoRepositorio(_bd.Banco, _bd.Relogio));
+        FiltrosViewModel Nova() => new(
+            _ciclos,
+            new TipoRepositorio(_bd.Banco, _bd.Relogio),
+            new ProjetoRepositorio(_bd.Banco, _bd.Relogio),
+            _bd.Relogio,
+            _mensageiro,
+            configuracoes);
+        var atividades = Nova();
+        var relatorios = Nova();
+
+        atividades.AlternarFixacaoCommand.Execute(FiltroBarra.Ciclo);
+
+        Assert.True(configuracoes.FiltrosNaBarra.SetEquals(new[] { FiltroBarra.Ciclo, FiltroBarra.Periodo }));
+        Assert.True(relatorios.NaBarraCiclo); // a outra barra foi avisada
+        Assert.True(Nova().NaBarraCiclo);     // e uma barra nova já nasce assim
     }
 }

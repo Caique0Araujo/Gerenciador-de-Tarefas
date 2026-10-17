@@ -47,7 +47,10 @@ public partial class FiltrosViewModel : ObservableObject
     private readonly ITipoRepositorio _tipos;
     private readonly IProjetoRepositorio _projetos;
     private readonly TimeProvider _relogio;
+    private readonly IConfiguracaoService? _configuracoes;
+    private readonly IMessenger _mensageiro;
     private readonly DispatcherTimer? _atrasoBusca;
+    private HashSet<FiltroBarra> _naBarra;
     private int _suspensoes;
     private int? _idCicloAtual;
 
@@ -56,12 +59,16 @@ public partial class FiltrosViewModel : ObservableObject
         ITipoRepositorio tipos,
         IProjetoRepositorio projetos,
         TimeProvider relogio,
-        IMessenger mensageiro)
+        IMessenger mensageiro,
+        IConfiguracaoService? configuracoes = null)
     {
         _ciclos = ciclos;
         _tipos = tipos;
         _projetos = projetos;
         _relogio = relogio;
+        _configuracoes = configuracoes;
+        _mensageiro = mensageiro;
+        _naBarra = (configuracoes?.FiltrosNaBarra ?? ConfiguracaoService.FiltrosNaBarraPadrao).ToHashSet();
 
         OpcoesPeriodo = Enum.GetValues<TipoPeriodo>().Select(p => new OpcaoPeriodo(p, PeriodoFiltro.Nome(p))).ToList();
         OpcoesRegistrado =
@@ -93,6 +100,9 @@ public partial class FiltrosViewModel : ObservableObject
         }
 
         mensageiro.Register<FiltrosViewModel, CicloAtualAlteradoMensagem>(this, static (vm, m) => vm.AoMudarCicloAtual(m.Ciclo));
+
+        // Outra tela (ou as Configurações) mudou os filtros fixados na barra.
+        mensageiro.Register<FiltrosViewModel, FiltrosNaBarraAlteradosMensagem>(this, static (vm, _) => vm.RecarregarFixacao());
     }
 
     /// <summary>Disparado quando qualquer filtro muda.</summary>
@@ -140,6 +150,110 @@ public partial class FiltrosViewModel : ObservableObject
 
     public string ResumoStatus => Resumo("Status", OpcoesStatus);
 
+    // ---------------- Barra x painel (tarefa 41) ----------------
+
+    public bool NaBarraCiclo => _naBarra.Contains(FiltroBarra.Ciclo);
+
+    public bool NaBarraPeriodo => _naBarra.Contains(FiltroBarra.Periodo);
+
+    public bool NaBarraProjeto => _naBarra.Contains(FiltroBarra.Projeto);
+
+    public bool NaBarraTipo => _naBarra.Contains(FiltroBarra.Tipo);
+
+    public bool NaBarraStatus => _naBarra.Contains(FiltroBarra.Status);
+
+    public bool NaBarraRegistrado => _naBarra.Contains(FiltroBarra.Registrado);
+
+    /// <summary>Quantos filtros do painel (não fixados na barra) estão fora do padrão.</summary>
+    public int QuantidadeNoPainel => FiltrosAtivos().Count(f => !_naBarra.Contains(f));
+
+    /// <summary>"Filtros" ou "Filtros (2)".</summary>
+    public string TextoBotaoFiltros => QuantidadeNoPainel > 0 ? $"Filtros ({QuantidadeNoPainel})" : "Filtros";
+
+    /// <summary>Há chips para mostrar (a linha de chips some quando não há).</summary>
+    public bool TemChips => Chips.Count > 0;
+
+    /// <summary>Painel "Filtros" aberto (Ctrl+Shift+F abre).</summary>
+    [ObservableProperty]
+    private bool _painelAberto;
+
+    [RelayCommand]
+    private void AbrirPainel() => PainelAberto = true;
+
+    /// <summary>Alfinete: fixa o filtro na barra ou devolve para o painel (a escolha é lembrada).</summary>
+    [RelayCommand]
+    private void AlternarFixacao(FiltroBarra filtro)
+    {
+        if (!_naBarra.Remove(filtro))
+        {
+            _naBarra.Add(filtro);
+        }
+
+        if (_configuracoes is not null)
+        {
+            _configuracoes.FiltrosNaBarra = _naBarra.ToHashSet();
+            _mensageiro.Send(new FiltrosNaBarraAlteradosMensagem());
+        }
+
+        AtualizarFixacao();
+    }
+
+    private void RecarregarFixacao()
+    {
+        if (_configuracoes is null)
+        {
+            return;
+        }
+
+        _naBarra = _configuracoes.FiltrosNaBarra.ToHashSet();
+        AtualizarFixacao();
+    }
+
+    private void AtualizarFixacao()
+    {
+        OnPropertyChanged(nameof(NaBarraCiclo));
+        OnPropertyChanged(nameof(NaBarraPeriodo));
+        OnPropertyChanged(nameof(NaBarraProjeto));
+        OnPropertyChanged(nameof(NaBarraTipo));
+        OnPropertyChanged(nameof(NaBarraStatus));
+        OnPropertyChanged(nameof(NaBarraRegistrado));
+        AtualizarChips();
+    }
+
+    /// <summary>Filtros que estão fora do padrão (a busca não conta: ela fica sempre visível).</summary>
+    private IEnumerable<FiltroBarra> FiltrosAtivos()
+    {
+        if (Ciclo?.Id != _idCicloAtual)
+        {
+            yield return FiltroBarra.Ciclo;
+        }
+
+        if (Periodo.Valor != TipoPeriodo.Todos)
+        {
+            yield return FiltroBarra.Periodo;
+        }
+
+        if (OpcoesProjeto.Any(o => o.Selecionado))
+        {
+            yield return FiltroBarra.Projeto;
+        }
+
+        if (OpcoesTipo.Any(o => o.Selecionado))
+        {
+            yield return FiltroBarra.Tipo;
+        }
+
+        if (OpcoesStatus.Any(o => o.Selecionado))
+        {
+            yield return FiltroBarra.Status;
+        }
+
+        if (Registrado.Valor != FiltroRegistrado.Todos)
+        {
+            yield return FiltroBarra.Registrado;
+        }
+    }
+
     /// <summary>Verdadeiro quando só o filtro padrão (ciclo atual) está aplicado.</summary>
     public bool EhPadrao =>
         Ciclo?.Id == _idCicloAtual
@@ -153,6 +267,12 @@ public partial class FiltrosViewModel : ObservableObject
     /// <summary>(Re)carrega as opções de ciclo, projeto e tipo, preservando o que estava selecionado.</summary>
     public void Carregar()
     {
+        if (_configuracoes is not null)
+        {
+            _naBarra = _configuracoes.FiltrosNaBarra.ToHashSet();
+            AtualizarFixacao();
+        }
+
         using (Suspender())
         {
             CarregarOpcoes();
@@ -407,16 +527,22 @@ public partial class FiltrosViewModel : ObservableObject
         Alterado?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>
+    /// Chips dos filtros ativos que estão no painel (os fixados na barra já estão à vista; o padrão não vira chip).
+    /// A busca sempre vira chip quando preenchida.
+    /// </summary>
     private void AtualizarChips()
     {
         Chips.Clear();
 
-        if (Ciclo?.Id is not null)
+        if (!NaBarraCiclo && Ciclo is not null && Ciclo.Id != _idCicloAtual)
         {
-            Chips.Add(new ChipFiltro($"Ciclo: {Ciclo.Nome}", new RelayCommand(() => Ciclo = OpcoesCiclo[0])));
+            Chips.Add(new ChipFiltro(
+                $"Ciclo: {Ciclo.Nome}",
+                new RelayCommand(() => Ciclo = OpcoesCiclo.FirstOrDefault(o => o.Id == _idCicloAtual) ?? OpcoesCiclo[0])));
         }
 
-        if (Periodo.Valor != TipoPeriodo.Todos)
+        if (!NaBarraPeriodo && Periodo.Valor != TipoPeriodo.Todos)
         {
             var texto = Periodo.Valor == TipoPeriodo.Personalizado
                 ? $"Período: {DataInicio:dd/MM} a {DataFim:dd/MM}"
@@ -424,22 +550,22 @@ public partial class FiltrosViewModel : ObservableObject
             Chips.Add(new ChipFiltro(texto, new RelayCommand(() => Periodo = OpcoesPeriodo[0])));
         }
 
-        foreach (var projeto in OpcoesProjeto.Where(o => o.Selecionado))
+        foreach (var projeto in OpcoesProjeto.Where(o => o.Selecionado && !NaBarraProjeto))
         {
             Chips.Add(new ChipFiltro($"Projeto: {projeto.Nome}", new RelayCommand(() => projeto.Selecionado = false)));
         }
 
-        foreach (var tipo in OpcoesTipo.Where(o => o.Selecionado))
+        foreach (var tipo in OpcoesTipo.Where(o => o.Selecionado && !NaBarraTipo))
         {
             Chips.Add(new ChipFiltro($"Tipo: {tipo.Nome}", new RelayCommand(() => tipo.Selecionado = false)));
         }
 
-        foreach (var status in OpcoesStatus.Where(o => o.Selecionado))
+        foreach (var status in OpcoesStatus.Where(o => o.Selecionado && !NaBarraStatus))
         {
             Chips.Add(new ChipFiltro($"Status: {status.Nome}", new RelayCommand(() => status.Selecionado = false)));
         }
 
-        if (Registrado.Valor != FiltroRegistrado.Todos)
+        if (!NaBarraRegistrado && Registrado.Valor != FiltroRegistrado.Todos)
         {
             Chips.Add(new ChipFiltro(Registrado.Nome, new RelayCommand(() => Registrado = OpcoesRegistrado[0])));
         }
@@ -448,6 +574,10 @@ public partial class FiltrosViewModel : ObservableObject
         {
             Chips.Add(new ChipFiltro($"Busca: \"{Texto.Trim()}\"", new RelayCommand(() => Texto = string.Empty)));
         }
+
+        OnPropertyChanged(nameof(TemChips));
+        OnPropertyChanged(nameof(QuantidadeNoPainel));
+        OnPropertyChanged(nameof(TextoBotaoFiltros));
     }
 
     private static string Resumo(string rotulo, IEnumerable<OpcaoSelecionavel> opcoes)

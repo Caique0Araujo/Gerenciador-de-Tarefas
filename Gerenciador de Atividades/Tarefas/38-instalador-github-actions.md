@@ -1,6 +1,6 @@
 # 38 – Gerar o instalador pelo GitHub Actions
 
-**Fase:** 2 – Backlog do uso · **Status:** 🔎 Aguardando verificação · **Depende de:** 30 · **Referência:** PUBLICACAO.md
+**Fase:** 2 – Backlog do uso · **Status:** ✅ Concluída (verificada pelo usuário em 16/10/2026) · **Depende de:** 30 · **Referência:** PUBLICACAO.md
 **Origem:** pedido do usuário em 15/10/2026: automatizar a geração do instalador, de graça, com o GitHub Actions.
 
 ## Objetivo

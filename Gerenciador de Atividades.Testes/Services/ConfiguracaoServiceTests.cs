@@ -78,4 +78,16 @@ public class ConfiguracaoServiceTests : IDisposable
         Assert.Equal(VisualizacaoAtividades.Quadro, _servico.Visualizacao);
         Assert.Equal(AgrupamentoQuadro.Dia, _servico.AgrupamentoDoQuadro);
     }
+
+    [Fact]
+    public void FiltrosNaBarra_PadraoPeriodo_GravaELeInclusiveVazio()
+    {
+        Assert.Equal(new[] { FiltroBarra.Periodo }, _servico.FiltrosNaBarra);
+
+        _servico.FiltrosNaBarra = new HashSet<FiltroBarra> { FiltroBarra.Status, FiltroBarra.Ciclo };
+        Assert.True(_servico.FiltrosNaBarra.SetEquals(new[] { FiltroBarra.Ciclo, FiltroBarra.Status }));
+
+        _servico.FiltrosNaBarra = new HashSet<FiltroBarra>();
+        Assert.Empty(_servico.FiltrosNaBarra);
+    }
 }

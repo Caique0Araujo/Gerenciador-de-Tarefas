@@ -120,6 +120,7 @@ public class DialogoService(IContentDialogService dialogos) : IDialogoService
         ("Setas (quadro)", "Andar entre os cartões"),
         ("Alt+← / Alt+→ (quadro)", "Levar o cartão para a coluna ao lado"),
         ("Ctrl+F", "Buscar na listagem"),
+        ("Ctrl+Shift+F", "Abrir o painel de filtros"),
         ("Ctrl+Shift+D", "Resumo para a daily"),
         ("F1", "Mostrar esta lista"),
     ];

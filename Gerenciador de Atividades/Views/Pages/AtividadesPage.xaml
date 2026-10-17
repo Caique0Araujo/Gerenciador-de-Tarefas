@@ -45,6 +45,10 @@
             Key="L"
             Command="{Binding ViewModel.AlternarVisualizacaoCommand, Mode=OneTime}"
             Modifiers="Control" />
+        <KeyBinding
+            Key="F"
+            Command="{Binding ViewModel.Filtros.AbrirPainelCommand, Mode=OneTime}"
+            Modifiers="Control+Shift" />
     </Page.InputBindings>
 
     <Page.Resources>

@@ -31,6 +31,20 @@ public interface IConfiguracaoService
 
     /// <summary>Último agrupamento usado no quadro Kanban (padrão: por status).</summary>
     AgrupamentoQuadro AgrupamentoDoQuadro { get; set; }
+
+    /// <summary>Filtros fixados na barra (padrão: só o Período); os demais ficam no painel "Filtros".</summary>
+    IReadOnlySet<FiltroBarra> FiltrosNaBarra { get; set; }
+}
+
+/// <summary>Filtros da barra de filtros que podem ser fixados (tarefa 41). A ordem é a de exibição.</summary>
+public enum FiltroBarra
+{
+    Ciclo,
+    Periodo,
+    Projeto,
+    Tipo,
+    Status,
+    Registrado,
 }
 
 public enum VisualizacaoAtividades
@@ -126,6 +140,28 @@ public class ConfiguracaoService(IConfiguracaoRepositorio repositorio) : IConfig
     {
         get => Enum.TryParse<AgrupamentoQuadro>(repositorio.Obter(ChavesConfiguracao.AgrupamentoQuadro), out var a) ? a : AgrupamentoQuadro.Status;
         set => repositorio.Definir(ChavesConfiguracao.AgrupamentoQuadro, value.ToString());
+    }
+
+    public static readonly IReadOnlySet<FiltroBarra> FiltrosNaBarraPadrao = new HashSet<FiltroBarra> { FiltroBarra.Periodo };
+
+    public IReadOnlySet<FiltroBarra> FiltrosNaBarra
+    {
+        get
+        {
+            var texto = repositorio.Obter(ChavesConfiguracao.FiltrosNaBarra);
+            if (texto is null)
+            {
+                return FiltrosNaBarraPadrao;
+            }
+
+            // Vazio é uma escolha válida (nenhum filtro na barra).
+            return texto.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(t => Enum.TryParse<FiltroBarra>(t, out var filtro) ? filtro : (FiltroBarra?)null)
+                .Where(f => f is not null)
+                .Select(f => f!.Value)
+                .ToHashSet();
+        }
+        set => repositorio.Definir(ChavesConfiguracao.FiltrosNaBarra, string.Join(',', value.Order()));
     }
 
     private bool LerBool(string chave, bool padrao) => repositorio.Obter(chave) switch

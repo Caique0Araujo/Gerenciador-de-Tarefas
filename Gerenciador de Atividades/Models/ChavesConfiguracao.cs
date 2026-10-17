@@ -32,4 +32,7 @@ public static class ChavesConfiguracao
 
     /// <summary>Agrupamento do quadro Kanban: Status | Dia (tarefa 40).</summary>
     public const string AgrupamentoQuadro = "AgrupamentoQuadro";
+
+    /// <summary>Filtros fixados na barra (os demais ficam no painel "Filtros"), separados por vírgula (tarefa 41).</summary>
+    public const string FiltrosNaBarra = "FiltrosNaBarra";
 }

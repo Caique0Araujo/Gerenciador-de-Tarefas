@@ -1,6 +1,6 @@
 # 39 – Trocar o status com um clique (estilo Jira) e "Registrado" concluindo a atividade
 
-**Fase:** 2 – Backlog do uso · **Status:** 🔎 Aguardando verificação · **Depende de:** 35 · **Referência:** CLAUDE.md §3.1, §4.1, §4.7, §7
+**Fase:** 2 – Backlog do uso · **Status:** ✅ Concluída (verificada pelo usuário em 17/10/2026) · **Depende de:** 35 · **Referência:** CLAUDE.md §3.1, §4.1, §4.7, §7
 **Origem:** pedido do usuário em 16/10/2026.
 **Ordem sugerida:** fazer **antes do 40 (Kanban)**, que reaproveita o seletor de status.
 
