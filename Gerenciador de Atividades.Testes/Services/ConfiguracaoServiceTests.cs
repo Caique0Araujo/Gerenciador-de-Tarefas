@@ -25,6 +25,21 @@ public class ConfiguracaoServiceTests : IDisposable
         Assert.True(_servico.ResumoIncluirTempos);
         Assert.True(_servico.ResumoIncluirHoje);
         Assert.False(_servico.FecharParaBandeja);
+        Assert.False(_servico.HoraLimiteCronometroAtiva);
+        Assert.Equal(new TimeOnly(18, 0), _servico.HoraLimiteCronometro);
+        Assert.True(_servico.HoraLimiteCronometroPerguntar);
+    }
+
+    [Fact]
+    public void HoraLimiteCronometro_GravaELe()
+    {
+        _servico.HoraLimiteCronometroAtiva = true;
+        _servico.HoraLimiteCronometro = new TimeOnly(17, 45);
+        _servico.HoraLimiteCronometroPerguntar = false;
+
+        Assert.True(_servico.HoraLimiteCronometroAtiva);
+        Assert.Equal(new TimeOnly(17, 45), _servico.HoraLimiteCronometro);
+        Assert.False(_servico.HoraLimiteCronometroPerguntar);
     }
 
     [Fact]

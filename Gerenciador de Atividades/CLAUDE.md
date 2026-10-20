@@ -236,7 +236,15 @@ Tela **"Relatórios"** (aba própria), respeitando os mesmos filtros da listagem
 ### 4.8 Cronômetro [V2] — sugestão
 - Botão ▶ em cada atividade (e na atividade em edição) para medir o tempo em tempo real; soma ao `DuracaoSegundos`.
 - Apenas um cronômetro ativo por vez (iniciar outro pausa o atual).
-- Cronômetro visível na barra superior e no ícone da bandeja; sobrevive a fechar/reabrir o app (grava o horário de início).
+- Cronômetro visível na barra superior e no ícone da bandeja. O horário de início fica gravado no banco.
+- **Encerrar o app pausa o cronômetro** e soma o tempo (tarefa 42): "Sair" da bandeja, X sem "Fechar para a bandeja",
+  desligar/sair do Windows. Fechar para a bandeja **não** pausa. Exceção: tempo suspeito sem hora limite fica gravado
+  para decidir na próxima abertura. Se o app cair, o cronômetro gravado é restaurado ao abrir.
+- **Hora limite** (tarefa 42, Configurações → Cronômetro; desligada por padrão, 18:00): o cronômetro que **atravessa**
+  a hora limite é pausado somando só **até ela**. Com "Perguntar antes de pausar" (padrão), pergunta "Pausar" ou
+  "Continuar contando" (uma vez por cronômetro); sem, pausa sozinho e avisa. Cronômetro iniciado depois da hora limite
+  só é lembrado na do dia seguinte. Vale todos os dias. Regras em `Helpers/HoraLimite.cs`; `VigiaCronometroService`
+  verifica a cada 15 s, ao abrir o app e ao encerrar.
 - Aviso se ficar ativo por tempo muito longo (ex.: esqueceu ligado de um dia para o outro).
 - Ao pausar um tempo suspeito (10 h ou mais, ou que passou da meia-noite), o app pergunta: **Somar** ou **Descartar**.
 - Cronometrar uma atividade de outro dia oferece **"Repetir hoje e iniciar"** (cópia para hoje) ou iniciar na própria.
@@ -272,6 +280,8 @@ Tela **"Relatórios"** (aba própria), respeitando os mesmos filtros da listagem
 - **Importar da planilha atual** (CSV/Excel) [V2], para não perder o histórico.
 - **Backup** [V2]: cópia automática diária do banco, mantendo os últimos N arquivos; exportar/importar manualmente.
 - **Ícone na bandeja** [V2] ✅: menu rápido (abrir, nova atividade, daily, pausar/retomar cronômetro, sair), dica com o cronômetro e opção "Fechar para a bandeja" nas Configurações.
+- **Instância única** ✅ (tarefa 43): abrir o app de novo só traz a janela aberta para frente (mutex
+  `Local\GerenciadorAtividades-<AppId>` + sinal; `Helpers/InstanciaUnica.cs`). O instalador usa o mesmo nome em `AppMutex`.
 - **Atalho global** [Futuro]: abrir "nova atividade rápida" de qualquer lugar do Windows.
 - **Integração** [Futuro]: lançar o tempo direto no Jira/Azure DevOps e marcar "Registrado" automaticamente.
 

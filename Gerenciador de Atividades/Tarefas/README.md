@@ -1,4 +1,4 @@
-# Tarefas de implementação
+﻿# Tarefas de implementação
 
 Plano de implementação do Gerenciador de Atividades dividido em mini tarefas, da configuração inicial à versão final.
 A especificação completa está no [`CLAUDE.md`](../CLAUDE.md); cada tarefa referencia as seções relevantes.
@@ -74,10 +74,12 @@ A especificação completa está no [`CLAUDE.md`](../CLAUDE.md); cada tarefa ref
 | 39 | [Trocar o status com um clique (estilo Jira) e "Registrado" concluindo](39-status-rapido-e-registrado-conclui.md) | 35 | ✅ |
 | 40 | [Visualização em quadro Kanban (alternativa à lista)](40-quadro-kanban.md) | 35, 39 | ✅ |
 | 41 | [Filtros mais simples (menos informação na tela)](41-filtros-simplificados.md) | 10, 40 | ✅ |
+| 42 | [Hora limite do cronômetro e pausar ao fechar o app](42-hora-limite-cronometro.md) | 22 | 🔎 |
+| 43 | [Abrir o aplicativo uma vez só (instância única)](43-instancia-unica.md) | 26 | 🔎 |
 
 ### Fase 3 – Extras
 
 | # | Tarefa | Depende de | Status |
 |---|---|---|---|
-| 31 | [Atalho global e nova atividade rápida](31-atalho-global.md) | 26 | ⬜ |
+| 31 | [Atalho global e nova atividade rápida](31-atalho-global.md) | 26 | 🔎 |
 | 32 | [Integração com o Jira](32-integracao-jira.md) | 21 | ⬜ |

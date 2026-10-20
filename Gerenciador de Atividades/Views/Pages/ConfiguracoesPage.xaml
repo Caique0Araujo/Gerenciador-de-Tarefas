@@ -62,13 +62,59 @@
                 <ui:SymbolIcon Style="{StaticResource IconeCartao}" Symbol="ArrowMinimize24" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock FontWeight="SemiBold" Text="Fechar para a bandeja" />
-                    <TextBlock Style="{StaticResource TextoSecundario}" Text="O X da janela esconde o app perto do relógio do Windows, em vez de encerrar. O cronômetro continua correndo. Para sair de verdade, use &quot;Sair&quot; no menu do ícone da bandeja." />
+                    <TextBlock Style="{StaticResource TextoSecundario}" Text="O X da janela esconde o app perto do relógio do Windows, em vez de encerrar. O cronômetro continua correndo. Para sair de verdade, use &quot;Sair&quot; no menu do ícone da bandeja (encerrar o app pausa o cronômetro)." />
                 </StackPanel>
                 <ui:ToggleSwitch
                     Grid.Column="2"
                     Margin="16,0,0,0"
                     VerticalAlignment="Center"
                     IsChecked="{Binding ViewModel.FecharParaBandeja}" />
+            </Grid>
+        </Border>
+
+        <TextBlock
+            Margin="0,16,0,8"
+            Style="{StaticResource TextoTituloSecao}"
+            Text="Cronômetro" />
+        <Border Margin="{StaticResource EspacoEntreCartoes}" Style="{StaticResource Cartao}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ui:SymbolIcon Style="{StaticResource IconeCartao}" Symbol="Timer24" />
+                <StackPanel Grid.Column="1">
+                    <TextBlock FontWeight="SemiBold" Text="Hora limite" />
+                    <TextBlock Style="{StaticResource TextoSecundario}" Text="Se o cronômetro ainda estiver correndo nesse horário, ele é pausado e o tempo é contado só até a hora limite. Cronômetros iniciados depois da hora limite não são interrompidos naquele dia." />
+                    <StackPanel Margin="0,10,0,0" IsEnabled="{Binding ViewModel.HoraLimiteAtiva}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock
+                                Margin="0,0,8,0"
+                                VerticalAlignment="Center"
+                                Text="Horário" />
+                            <ui:TextBox
+                                Width="90"
+                                MaxLength="5"
+                                PlaceholderText="18:00"
+                                Text="{Binding ViewModel.HoraLimiteTexto, UpdateSourceTrigger=PropertyChanged}" />
+                        </StackPanel>
+                        <TextBlock
+                            Style="{StaticResource TextoErro}"
+                            Text="{Binding ViewModel.ErroHoraLimite}"
+                            Visibility="{Binding ViewModel.ErroHoraLimite, Converter={StaticResource TextoParaVisibilidade}}" />
+                        <CheckBox
+                            Margin="0,8,0,0"
+                            Content="Perguntar antes de pausar"
+                            IsChecked="{Binding ViewModel.HoraLimitePerguntar}" />
+                        <TextBlock Style="{StaticResource TextoAjuda}" Text="Desmarcado, o cronômetro é pausado sozinho na hora limite (você recebe um aviso)." />
+                    </StackPanel>
+                </StackPanel>
+                <ui:ToggleSwitch
+                    Grid.Column="2"
+                    Margin="16,0,0,0"
+                    VerticalAlignment="Top"
+                    IsChecked="{Binding ViewModel.HoraLimiteAtiva}" />
             </Grid>
         </Border>
 

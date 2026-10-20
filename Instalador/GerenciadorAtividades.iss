@@ -22,6 +22,8 @@
 [Setup]
 ; NUNCA altere o AppId: é ele que faz uma versão nova atualizar a instalada (em vez de instalar duas vezes).
 AppId={{8F6B2C1E-5A3D-4E7B-9C2F-1D4A6B8E0F13}
+; Mesmo nome do mutex do app (Helpers/InstanciaUnica.cs): com o app aberto, o instalador pede para fechá-lo.
+AppMutex=GerenciadorAtividades-8F6B2C1E-5A3D-4E7B-9C2F-1D4A6B8E0F13
 AppName={#NomeApp}
 AppVersion={#VersaoApp}
 AppVerName={#NomeApp} {#VersaoApp}

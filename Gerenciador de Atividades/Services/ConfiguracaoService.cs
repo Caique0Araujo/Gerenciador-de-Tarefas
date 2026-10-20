@@ -1,4 +1,5 @@
 using Gerenciador_de_Atividades.Data.Repositorios;
+using Gerenciador_de_Atividades.Helpers;
 using Gerenciador_de_Atividades.Models;
 
 namespace Gerenciador_de_Atividades.Services;
@@ -34,6 +35,15 @@ public interface IConfiguracaoService
 
     /// <summary>Filtros fixados na barra (padrão: só o Período); os demais ficam no painel "Filtros".</summary>
     IReadOnlySet<FiltroBarra> FiltrosNaBarra { get; set; }
+
+    /// <summary>Hora limite do cronômetro ligada (padrão: desligada).</summary>
+    bool HoraLimiteCronometroAtiva { get; set; }
+
+    /// <summary>Hora limite do cronômetro (padrão: 18:00).</summary>
+    TimeOnly HoraLimiteCronometro { get; set; }
+
+    /// <summary>Perguntar antes de pausar na hora limite (padrão: ligado). Desligado: pausa sozinho.</summary>
+    bool HoraLimiteCronometroPerguntar { get; set; }
 }
 
 /// <summary>Filtros da barra de filtros que podem ser fixados (tarefa 41). A ordem é a de exibição.</summary>
@@ -162,6 +172,24 @@ public class ConfiguracaoService(IConfiguracaoRepositorio repositorio) : IConfig
                 .ToHashSet();
         }
         set => repositorio.Definir(ChavesConfiguracao.FiltrosNaBarra, string.Join(',', value.Order()));
+    }
+
+    public bool HoraLimiteCronometroAtiva
+    {
+        get => LerBool(ChavesConfiguracao.HoraLimiteCronometroAtiva, padrao: false);
+        set => repositorio.Definir(ChavesConfiguracao.HoraLimiteCronometroAtiva, value ? "1" : "0");
+    }
+
+    public TimeOnly HoraLimiteCronometro
+    {
+        get => HoraLimite.TentarLer(repositorio.Obter(ChavesConfiguracao.HoraLimiteCronometro), out var hora) ? hora : HoraLimite.Padrao;
+        set => repositorio.Definir(ChavesConfiguracao.HoraLimiteCronometro, HoraLimite.Formatar(value));
+    }
+
+    public bool HoraLimiteCronometroPerguntar
+    {
+        get => LerBool(ChavesConfiguracao.HoraLimiteCronometroPerguntar, padrao: true);
+        set => repositorio.Definir(ChavesConfiguracao.HoraLimiteCronometroPerguntar, value ? "1" : "0");
     }
 
     private bool LerBool(string chave, bool padrao) => repositorio.Obter(chave) switch

@@ -40,8 +40,11 @@ public interface ICronometroService
     /// </summary>
     void Iniciar(int atividadeId);
 
-    /// <summary>Pausa o cronômetro; se <paramref name="somarTempo"/>, soma o tempo à atividade. Retorna os segundos somados.</summary>
-    int Pausar(bool somarTempo = true);
+    /// <summary>
+    /// Pausa o cronômetro; se <paramref name="somarTempo"/>, soma o tempo à atividade. Retorna os segundos somados.
+    /// Com <paramref name="ate"/>, conta só até esse horário (ex.: a hora limite), nunca mais que o decorrido.
+    /// </summary>
+    int Pausar(bool somarTempo = true, DateTime? ate = null);
 
     /// <summary>Verdadeiro se o tempo parece esquecido (muitas horas ou atravessou a meia-noite).</summary>
     bool DuracaoSuspeita(out string motivo);
@@ -137,7 +140,7 @@ public class CronometroService : ICronometroService
         Log.Info($"Cronômetro iniciado na atividade {atividadeId}.");
     }
 
-    public int Pausar(bool somarTempo = true)
+    public int Pausar(bool somarTempo = true, DateTime? ate = null)
     {
         if (AtividadeId is not int id)
         {
@@ -145,6 +148,11 @@ public class CronometroService : ICronometroService
         }
 
         var segundos = SegundosDecorridos;
+        if (ate is { } fim && IniciadoEm is { } inicio)
+        {
+            segundos = Math.Clamp((int)(fim - inicio).TotalSeconds, 0, segundos);
+        }
+
         UltimaAtividadeId = id;
         UltimaDescricao = Descricao;
         if (somarTempo)

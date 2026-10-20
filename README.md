@@ -16,7 +16,7 @@ somam o tempo investido em cada card.
   - Tempo em qualquer formato (`4h 32m`, `4:32`, `1,5h`, `272`), sincronizado com os **minutos** (4h 32m = 272).
   - Digitar `FSL-123 …` seleciona o projeto pela **sigla do Jira**, e `123 …` completa para `FSL-123 – …`.
   - Sugestões a partir das descrições anteriores.
-- **Cronômetro**: ▶/⏸ em cada atividade, tempo ao vivo na barra superior, sobrevive a fechar o app e avisa se ficou esquecido ligado.
+- **Cronômetro**: ▶/⏸ em cada atividade, tempo ao vivo na barra superior; avisa se ficou esquecido ligado, pausa ao encerrar o app e tem **hora limite** opcional (pergunta ou pausa sozinho no fim do expediente).
 - **Quadro Kanban** (`Ctrl+L`): as mesmas atividades em cartões, por status ou pelos dias da semana, com arrastar e
   soltar (muda status/data; Ctrl+arrastar copia para outro dia).
 - **Repetir hoje** (`Ctrl+D`): copia atividades recorrentes com a data de hoje e o tempo zerado.
@@ -26,6 +26,7 @@ somam o tempo investido em cada card.
 - **Resumo para a daily** (`Ctrl+Shift+D`): o que foi feito no dia útil anterior, agrupado e somado, pronto para copiar.
 - **Relatórios** por atividade, projeto e tipo: atividades com o mesmo código de card (ex.: `FSL-123`) somam numa linha só.
 - **Ícone na bandeja** perto do relógio: nova atividade, daily e pausar/retomar o cronômetro sem abrir a janela; opção de fechar para a bandeja.
+- **Abre uma vez só**: abrir o app de novo traz a janela que já está aberta para frente.
 - **Excluir com desfazer**, tema claro/escuro (ou acompanhando o Windows) e atalhos para tudo (`F1` lista todos).
 - Cadastros de **tipos**, **projetos** (sigla do Jira opcional) e **ciclos** (sprints, sem datas fixas).
 
