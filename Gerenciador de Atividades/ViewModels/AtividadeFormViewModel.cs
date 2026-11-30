@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using Gerenciador_de_Atividades.Helpers;
 using Gerenciador_de_Atividades.Models;
@@ -53,6 +55,15 @@ public partial class AtividadeFormViewModel : ObservableObject
         Status = atividade.Status;
         DefinirPrevisto(atividade.TempoPrevistoSegundos);
 
+        // Cópias: cancelar o painel não pode mexer nas subtarefas da atividade original.
+        Subtarefas = new(atividade.Subtarefas.Select(s => new Subtarefa { Texto = s.Texto, Concluida = s.Concluida }));
+        foreach (var subtarefa in Subtarefas)
+        {
+            subtarefa.PropertyChanged += AoAlterarSubtarefa;
+        }
+
+        Subtarefas.CollectionChanged += AoAlterarListaDeSubtarefas;
+
         _carregando = false;
     }
 
@@ -81,6 +92,38 @@ public partial class AtividadeFormViewModel : ObservableObject
     public int? TempoPrevistoSegundos { get; private set; }
 
     public IReadOnlyList<OpcaoStatus> OpcoesStatus => StatusAtividadeExtensoes.Opcoes;
+
+    /// <summary>Passo a passo opcional (tarefa 44).</summary>
+    public ObservableCollection<Subtarefa> Subtarefas { get; }
+
+    /// <summary>Texto da subtarefa que está sendo digitada (Enter adiciona).</summary>
+    [ObservableProperty]
+    private string _novaSubtarefaTexto = string.Empty;
+
+    [RelayCommand]
+    private void AdicionarSubtarefa()
+    {
+        if (string.IsNullOrWhiteSpace(NovaSubtarefaTexto))
+        {
+            return;
+        }
+
+        var subtarefa = new Subtarefa { Texto = NovaSubtarefaTexto.Trim() };
+        subtarefa.PropertyChanged += AoAlterarSubtarefa;
+        Subtarefas.Add(subtarefa);
+        NovaSubtarefaTexto = string.Empty;
+    }
+
+    [RelayCommand]
+    private void RemoverSubtarefa(Subtarefa subtarefa)
+    {
+        subtarefa.PropertyChanged -= AoAlterarSubtarefa;
+        Subtarefas.Remove(subtarefa);
+    }
+
+    private void AoAlterarSubtarefa(object? sender, PropertyChangedEventArgs e) => Alterado = true;
+
+    private void AoAlterarListaDeSubtarefas(object? sender, NotifyCollectionChangedEventArgs e) => Alterado = true;
 
     [ObservableProperty]
     private DateTime? _data;
@@ -265,6 +308,7 @@ public partial class AtividadeFormViewModel : ObservableObject
     public bool Validar()
     {
         CompletarCodigoDaDescricao();
+        AdicionarSubtarefa(); // texto digitado sem Enter não se perde ao salvar
 
         Erro = Data is null ? "Informe a data."
             : string.IsNullOrWhiteSpace(Descricao) ? "Informe a descrição da atividade."
@@ -290,6 +334,8 @@ public partial class AtividadeFormViewModel : ObservableObject
         Registrado = Registrado,
         DataRegistro = Registrado ? _original.DataRegistro : null,
         Observacoes = string.IsNullOrWhiteSpace(Observacoes) ? null : Observacoes.Trim(),
+        Subtarefas = Subtarefas.Where(s => !string.IsNullOrWhiteSpace(s.Texto))
+            .Select(s => new Subtarefa { Texto = s.Texto.Trim(), Concluida = s.Concluida }).ToList(),
         TempoPrevistoSegundos = TempoPrevistoSegundos,
         Status = Status,
         Ordem = _original.Ordem,

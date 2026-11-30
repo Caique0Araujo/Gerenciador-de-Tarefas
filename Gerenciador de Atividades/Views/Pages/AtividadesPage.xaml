@@ -6,6 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="clr-namespace:Gerenciador_de_Atividades.Views.Pages"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="clr-namespace:Gerenciador_de_Atividades.Models"
     xmlns:paineis="clr-namespace:Gerenciador_de_Atividades.Views.Paineis"
     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
     xmlns:vm="clr-namespace:Gerenciador_de_Atividades.ViewModels.Pages"
@@ -268,6 +269,7 @@
             ItemsSource="{Binding ViewModel.ItensView}"
             MouseDoubleClick="AoClicarDuasVezes"
             PreviewKeyDown="AoPressionarTeclaNaGrade"
+            RowDetailsVisibilityMode="Visible"
             RowHeight="40"
             ScrollViewer.CanContentScroll="True"
             SelectedItem="{Binding ViewModel.Selecionada}"
@@ -438,10 +440,37 @@
                         <DataTemplate DataType="{x:Type vm:AtividadeItemViewModel}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="{Binding Descricao}" ToolTip="{Binding Descricao}">
+                                <!--  Expandir: passo a passo e observações (tarefa 44; Espaço na grade)  -->
+                                <ToggleButton
+                                    Width="24"
+                                    Height="24"
+                                    Margin="-6,0,4,0"
+                                    Padding="0"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Focusable="False"
+                                    IsChecked="{Binding Expandida}"
+                                    ToolTip="Expandir/recolher subtarefas e observações (Espaço)"
+                                    Visibility="{Binding TemDetalhes, Converter={StaticResource BoolParaVisibilidade}}">
+                                    <ui:SymbolIcon FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                                        <ui:SymbolIcon.Style>
+                                            <Style TargetType="ui:SymbolIcon">
+                                                <Setter Property="Symbol" Value="ChevronRight24" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding Expandida}" Value="True">
+                                                        <Setter Property="Symbol" Value="ChevronDown24" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ui:SymbolIcon.Style>
+                                    </ui:SymbolIcon>
+                                </ToggleButton>
+                                <TextBlock Grid.Column="1" Text="{Binding Descricao}" ToolTip="{Binding Descricao}">
                                     <TextBlock.Style>
                                         <Style BasedOn="{StaticResource CelulaTexto}" TargetType="TextBlock">
                                             <Style.Triggers>
@@ -453,7 +482,28 @@
                                     </TextBlock.Style>
                                 </TextBlock>
                                 <Border
-                                    Grid.Column="1"
+                                    Grid.Column="2"
+                                    Margin="6,0,0,0"
+                                    Padding="6,1"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource SubtleFillColorSecondaryBrush}"
+                                    CornerRadius="4"
+                                    ToolTip="{Binding DicaSubtarefas}"
+                                    Visibility="{Binding TemSubtarefas, Converter={StaticResource BoolParaVisibilidade}}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon
+                                            Margin="0,0,4,0"
+                                            FontSize="12"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            Symbol="TaskListLtr24" />
+                                        <TextBlock
+                                            FontSize="12"
+                                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                            Text="{Binding ResumoSubtarefas}" />
+                                    </StackPanel>
+                                </Border>
+                                <Border
+                                    Grid.Column="3"
                                     Margin="4,0,0,0"
                                     Style="{StaticResource AreaBotaoCopiar}">
                                     <ui:Button
@@ -648,6 +698,37 @@
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
             </ui:DataGrid.Columns>
+
+            <!--  Linha expandida: passo a passo (marcar grava na hora) e observações (tarefa 44)  -->
+            <ui:DataGrid.RowDetailsTemplate>
+                <DataTemplate DataType="{x:Type vm:AtividadeItemViewModel}">
+                    <StackPanel Margin="292,0,16,10" Visibility="{Binding Expandida, Converter={StaticResource BoolParaVisibilidade}}">
+                        <ItemsControl
+                            x:Name="ListaSubtarefas"
+                            ItemsSource="{Binding Subtarefas}"
+                            Visibility="{Binding TemSubtarefas, Converter={StaticResource BoolParaVisibilidade}}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type models:Subtarefa}">
+                                    <CheckBox
+                                        MinHeight="28"
+                                        Command="{Binding DataContext.ViewModel.SalvarSubtarefasCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                        CommandParameter="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        Focusable="False"
+                                        IsChecked="{Binding Concluida}">
+                                        <TextBlock Text="{Binding Texto}" TextWrapping="Wrap" />
+                                    </CheckBox>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock
+                            Margin="0,6,0,0"
+                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                            Text="{Binding Observacoes}"
+                            TextWrapping="Wrap"
+                            Visibility="{Binding TemObservacoes, Converter={StaticResource BoolParaVisibilidade}}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ui:DataGrid.RowDetailsTemplate>
         </ui:DataGrid>
 
         <!--  Quadro Kanban (alternativa à lista)  -->

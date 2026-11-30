@@ -23,7 +23,8 @@ public partial class MainWindow
         IContentDialogService dialogos,
         ITemaService tema,
         IEstadoJanelaService estadoJanela,
-        IConfiguracaoService configuracoes)
+        IConfiguracaoService configuracoes,
+        IVigiaCronometroService vigiaCronometro)
     {
         ViewModel = viewModel;
         DataContext = this;
@@ -45,6 +46,9 @@ public partial class MainWindow
 
         // Desligar/sair do Windows: encerra de verdade, mesmo com "fechar para a bandeja" ligado.
         Application.Current.SessionEnding += (_, _) => _saindo = true;
+
+        // A pergunta da hora limite precisa da janela visível (o app pode estar na bandeja).
+        vigiaCronometro.MostrarJanela = MostrarJanela;
     }
 
     public MainWindowViewModel ViewModel { get; }

@@ -35,4 +35,13 @@ public static class ChavesConfiguracao
 
     /// <summary>Filtros fixados na barra (os demais ficam no painel "Filtros"), separados por vírgula (tarefa 41).</summary>
     public const string FiltrosNaBarra = "FiltrosNaBarra";
+
+    /// <summary>Hora limite do cronômetro ligada ("1"/"0"; padrão desligado) (tarefa 42).</summary>
+    public const string HoraLimiteCronometroAtiva = "HoraLimiteCronometroAtiva";
+
+    /// <summary>Hora limite do cronômetro, "HH:mm" (padrão "18:00").</summary>
+    public const string HoraLimiteCronometro = "HoraLimiteCronometro";
+
+    /// <summary>Perguntar antes de pausar na hora limite ("1"/"0"; padrão ligado). Desligado: pausa sozinho.</summary>
+    public const string HoraLimiteCronometroPerguntar = "HoraLimiteCronometroPerguntar";
 }

@@ -23,6 +23,7 @@ public static class DapperConfig
             SqlMapper.AddTypeHandler(new DateOnlyHandler());
             SqlMapper.AddTypeHandler(new DateTimeHandler());
             SqlMapper.AddTypeHandler(new BoolHandler());
+            SqlMapper.AddTypeHandler(new SubtarefasHandler());
             _registrado = true;
         }
     }
@@ -60,7 +61,19 @@ public static class DapperConfig
         }
     }
 
-    private sealed class BoolHandler : SqlMapper.TypeHandler<bool>
+    /// <summary>Coluna Atividade.Subtarefas (JSON) ↔ List&lt;Subtarefa&gt;.</summary>
+    private sealed class SubtarefasHandler : SqlMapper.TypeHandler<List<Models.Subtarefa>>
+    {
+        public override List<Models.Subtarefa> Parse(object value) => Models.Subtarefa.DeJson(value as string);
+
+        public override void SetValue(IDbDataParameter parameter, List<Models.Subtarefa>? value)
+        {
+            parameter.DbType = DbType.String;
+            parameter.Value = (object?)Models.Subtarefa.ParaJson(value ?? []) ?? DBNull.Value;
+        }
+    }
+
+    private sealed class BoolHandler: SqlMapper.TypeHandler<bool>
     {
         public override bool Parse(object value) => Convert.ToInt64(value, CultureInfo.InvariantCulture) != 0;
 

@@ -63,6 +63,32 @@ public partial class AtividadeItemViewModel(AtividadeDetalhe modelo) : Observabl
 
     public bool TemObservacoes => !string.IsNullOrWhiteSpace(Modelo.Observacoes);
 
+    // ---------------- Subtarefas (tarefa 44) ----------------
+
+    public List<Subtarefa> Subtarefas => Modelo.Subtarefas;
+
+    public bool TemSubtarefas => Modelo.Subtarefas.Count > 0;
+
+    /// <summary>"2/5": subtarefas concluídas / total.</summary>
+    public string ResumoSubtarefas => $"{Modelo.Subtarefas.Count(s => s.Concluida)}/{Modelo.Subtarefas.Count}";
+
+    /// <summary>Lista para o tooltip do quadro: "☑ Passo 1" / "☐ Passo 2", uma por linha.</summary>
+    public string DicaSubtarefas => string.Join(Environment.NewLine, Modelo.Subtarefas.Select(s => (s.Concluida ? "☑ " : "☐ ") + s.Texto));
+
+    /// <summary>Tem algo para mostrar ao expandir a linha (subtarefas ou observações).</summary>
+    public bool TemDetalhes => TemSubtarefas || TemObservacoes;
+
+    /// <summary>Linha expandida na lista, mostrando o passo a passo e as observações.</summary>
+    [ObservableProperty]
+    private bool _expandida;
+
+    /// <summary>Atualiza o progresso exibido depois de marcar/desmarcar uma subtarefa.</summary>
+    public void AtualizarSubtarefas()
+    {
+        OnPropertyChanged(nameof(ResumoSubtarefas));
+        OnPropertyChanged(nameof(DicaSubtarefas));
+    }
+
     [ObservableProperty]
     private bool _registrado = modelo.Registrado;
 

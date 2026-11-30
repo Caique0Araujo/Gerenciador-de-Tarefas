@@ -202,6 +202,63 @@
                         Content="Já registrada no sistema oficial"
                         IsChecked="{Binding Registrado}" />
 
+                    <!--  Passo a passo opcional (tarefa 44)  -->
+                    <TextBlock Style="{StaticResource RotuloCampo}" Text="Subtarefas (opcional)" />
+                    <ItemsControl ItemsSource="{Binding Subtarefas, Mode=OneTime}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type models:Subtarefa}">
+                                <Grid Margin="0,0,0,4">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <CheckBox
+                                        MinWidth="0"
+                                        VerticalAlignment="Center"
+                                        AutomationProperties.Name="Concluída"
+                                        IsChecked="{Binding Concluida}"
+                                        ToolTip="Concluída" />
+                                    <ui:TextBox
+                                        Grid.Column="1"
+                                        AutomationProperties.Name="Texto da subtarefa"
+                                        Text="{Binding Texto, UpdateSourceTrigger=PropertyChanged}" />
+                                    <ui:Button
+                                        Grid.Column="2"
+                                        Margin="4,0,0,0"
+                                        Appearance="Transparent"
+                                        AutomationProperties.Name="Remover subtarefa"
+                                        Command="{Binding DataContext.RemoverSubtarefaCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        CommandParameter="{Binding}"
+                                        Icon="{ui:SymbolIcon Delete24}"
+                                        ToolTip="Remover subtarefa" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <ui:TextBox
+                            AutomationProperties.Name="Nova subtarefa"
+                            PlaceholderText="Nova subtarefa (Enter adiciona)"
+                            Text="{Binding NovaSubtarefaTexto, UpdateSourceTrigger=PropertyChanged}">
+                            <ui:TextBox.InputBindings>
+                                <KeyBinding Key="Return" Command="{Binding AdicionarSubtarefaCommand}" />
+                            </ui:TextBox.InputBindings>
+                        </ui:TextBox>
+                        <ui:Button
+                            Grid.Column="1"
+                            Margin="4,0,0,0"
+                            Appearance="Transparent"
+                            AutomationProperties.Name="Adicionar subtarefa"
+                            Command="{Binding AdicionarSubtarefaCommand}"
+                            Icon="{ui:SymbolIcon Add24}"
+                            ToolTip="Adicionar subtarefa (Enter)" />
+                    </Grid>
+
                     <TextBlock Style="{StaticResource RotuloCampo}" Text="Observações" />
                     <ui:TextBox
                         MinHeight="80"

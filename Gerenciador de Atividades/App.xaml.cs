@@ -21,6 +21,7 @@ namespace Gerenciador_de_Atividades;
 public partial class App : Application
 {
     private IHost? _host;
+    private InstanciaUnica? _instancia;
 
     /// <summary>Provedor de serviços da aplicação (use com moderação; prefira injeção pelo construtor).</summary>
     public static IServiceProvider Servicos =>
@@ -33,6 +34,17 @@ public partial class App : Application
         CaminhosApp.CriarPastas();
         ConfigurarCultura();
         RegistrarTratamentoDeErros();
+
+        // Uma instância só (tarefa 43): se já houver uma aberta, ela vem para frente e esta encerra.
+        var dispatcher = Dispatcher;
+        _instancia = InstanciaUnica.Tentar(() => dispatcher.BeginInvoke(new Action(MostrarJanelaPrincipal)));
+        if (_instancia is null)
+        {
+            Log.Info("O app já estava aberto: a janela existente foi trazida para frente.");
+            Shutdown(0);
+            return;
+        }
+
         Log.Info("Aplicação iniciada.");
 
         try
@@ -63,16 +75,52 @@ public partial class App : Application
         }
     }
 
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        // Desligar/sair do Windows: pausa o cronômetro já aqui (o OnExit pode não ter tempo de rodar).
+        PausarCronometroAoEncerrar();
+        base.OnSessionEnding(e);
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
+        PausarCronometroAoEncerrar();
+
         if (_host is not null)
         {
             _host.StopAsync(TimeSpan.FromSeconds(5)).GetAwaiter().GetResult();
             _host.Dispose();
         }
 
-        Log.Info("Aplicação encerrada.");
+        if (_instancia is not null)
+        {
+            _instancia.Dispose();
+            Log.Info("Aplicação encerrada.");
+        }
+
         base.OnExit(e);
+    }
+
+    /// <summary>Outra instância pediu para mostrar esta (o usuário abriu o app de novo).</summary>
+    private void MostrarJanelaPrincipal()
+    {
+        if (MainWindow is Views.MainWindow janela)
+        {
+            janela.MostrarJanela();
+        }
+    }
+
+    /// <summary>Encerrar o app pausa o cronômetro e soma o tempo (tarefa 42). Fechar para a bandeja não encerra.</summary>
+    private void PausarCronometroAoEncerrar()
+    {
+        try
+        {
+            _host?.Services.GetService<IVigiaCronometroService>()?.PausarAoEncerrar();
+        }
+        catch (Exception ex)
+        {
+            Log.Erro("Falha ao pausar o cronômetro ao encerrar.", ex);
+        }
     }
 
     private static void ConfigurarServicos(HostBuilderContext contexto, IServiceCollection servicos)
@@ -109,6 +157,7 @@ public partial class App : Application
         servicos.AddSingleton<IRelatorioService, RelatorioService>();
         servicos.AddSingleton<ICronometroService, CronometroService>();
         servicos.AddSingleton<IFluxoCronometroService, FluxoCronometroService>();
+        servicos.AddSingleton<IVigiaCronometroService, VigiaCronometroService>();
         servicos.AddSingleton<ITemaService, TemaService>();
         servicos.AddSingleton<IEstadoJanelaService, EstadoJanelaService>();
         servicos.AddSingleton<INotificacaoService, NotificacaoService>();

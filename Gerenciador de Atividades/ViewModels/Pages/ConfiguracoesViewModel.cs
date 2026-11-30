@@ -107,6 +107,21 @@ public partial class ConfiguracoesViewModel : ViewModelBase
     [ObservableProperty]
     private bool _fecharParaBandeja;
 
+    /// <summary>Hora limite do cronômetro ligada (tarefa 42).</summary>
+    [ObservableProperty]
+    private bool _horaLimiteAtiva;
+
+    /// <summary>Hora limite digitada ("18:00"); é salva assim que fica válida.</summary>
+    [ObservableProperty]
+    private string _horaLimiteTexto = string.Empty;
+
+    [ObservableProperty]
+    private string? _erroHoraLimite;
+
+    /// <summary>Perguntar antes de pausar na hora limite (desligado: pausa sozinho).</summary>
+    [ObservableProperty]
+    private bool _horaLimitePerguntar;
+
     [ObservableProperty]
     private bool _resumoIncluirTempos;
 
@@ -134,6 +149,10 @@ public partial class ConfiguracoesViewModel : ViewModelBase
         {
             IndiceTema = (int)_tema.TemaAtual;
             FecharParaBandeja = _configuracoes.FecharParaBandeja;
+            HoraLimiteAtiva = _configuracoes.HoraLimiteCronometroAtiva;
+            HoraLimiteTexto = HoraLimite.Formatar(_configuracoes.HoraLimiteCronometro);
+            ErroHoraLimite = null;
+            HoraLimitePerguntar = _configuracoes.HoraLimiteCronometroPerguntar;
             ResumoIncluirTempos = _configuracoes.ResumoIncluirTempos;
             ResumoIncluirHoje = _configuracoes.ResumoIncluirHoje;
             PadraoCodigo = _configuracoes.PadraoCodigoCard;
@@ -173,6 +192,39 @@ public partial class ConfiguracoesViewModel : ViewModelBase
         if (!_carregando)
         {
             _configuracoes.FecharParaBandeja = value;
+        }
+    }
+
+    partial void OnHoraLimiteAtivaChanged(bool value)
+    {
+        if (!_carregando)
+        {
+            _configuracoes.HoraLimiteCronometroAtiva = value;
+        }
+    }
+
+    partial void OnHoraLimiteTextoChanged(string value)
+    {
+        if (_carregando)
+        {
+            return;
+        }
+
+        if (!HoraLimite.TentarLer(value, out var hora))
+        {
+            ErroHoraLimite = "Use o formato HH:mm (ex.: 18:00).";
+            return;
+        }
+
+        ErroHoraLimite = null;
+        _configuracoes.HoraLimiteCronometro = hora;
+    }
+
+    partial void OnHoraLimitePerguntarChanged(bool value)
+    {
+        if (!_carregando)
+        {
+            _configuracoes.HoraLimiteCronometroPerguntar = value;
         }
     }
 

@@ -25,6 +25,7 @@ public partial class MainWindowViewModel : ObservableObject
     private readonly Wpf.Ui.INavigationService _navegacao;
     private readonly ICronometroService _cronometro;
     private readonly IFluxoCronometroService _fluxoCronometro;
+    private readonly IVigiaCronometroService _vigiaCronometro;
     private bool _avisouTempoLongo;
 
     public MainWindowViewModel(
@@ -40,8 +41,10 @@ public partial class MainWindowViewModel : ObservableObject
         Wpf.Ui.INavigationService navegacao,
         ICronometroService cronometro,
         IFluxoCronometroService fluxoCronometro,
+        IVigiaCronometroService vigiaCronometro,
         IMessenger mensageiro)
     {
+        _vigiaCronometro = vigiaCronometro;
         _navegacao = navegacao;
         _cronometro = cronometro;
         _fluxoCronometro = fluxoCronometro;
@@ -135,6 +138,7 @@ public partial class MainWindowViewModel : ObservableObject
 
         // Cronômetro que ficou ligado quando o app foi fechado.
         _cronometro.Restaurar();
+        await _vigiaCronometro.VerificarHoraLimiteAsync(); // pode ter passado da hora limite com o app fechado
         if (_cronometro.DuracaoSuspeita(out var motivo))
         {
             _notificacao.Aviso($"{motivo} Ao pausar, você poderá somar ou descartar esse tempo.", "Cronômetro ligado");

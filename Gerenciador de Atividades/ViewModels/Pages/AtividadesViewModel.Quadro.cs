@@ -319,7 +319,12 @@ public partial class AtividadesViewModel
             var idAlvo = item.Id;
             if (copiar)
             {
-                var copia = _servico.CriarCopia(item.Modelo, data, out var aviso);
+                if (await _dialogos.PerguntarCopiarSubtarefasAsync([item.Modelo]) is not bool comSubtarefas)
+                {
+                    return;
+                }
+
+                var copia = _servico.CriarCopia(item.Modelo, data, out var aviso, comSubtarefas);
                 var problema = aviso ?? _servico.Validar(copia);
                 if (problema is not null)
                 {

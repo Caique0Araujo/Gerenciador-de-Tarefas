@@ -48,7 +48,8 @@ Prioridades, nesta ordem:
 | `CicloId` | int | sim | FK para `Ciclo`. Padrão: o ciclo atual; pode ser trocado no formulário. |
 | `Registrado` | bool | sim | Padrão `false`. |
 | `DataRegistro` | datetime | não | Preenchido automaticamente ao marcar como registrado. |
-| `Observacoes` | texto longo | não | Observações adicionais. |
+| `Observacoes` | texto longo | não | Observações adicionais (as "anotações"; aparecem na linha expandida da lista). |
+| `Subtarefas` | JSON | não | Passo a passo opcional (tarefa 44): `[{"Texto","Concluida"}]`. Não muda o status. Na lista: progresso "2/5" e linha expansível (seta ou Espaço) com as subtarefas clicáveis e as observações; no quadro: progresso com a lista no tooltip. |
 | `TempoPrevistoSegundos` | int | não | Estimativa opcional, **só referência** (sem avisos nem destaque ao estourar). Copiada pelo "Repetir hoje". |
 | `Status` | int | sim | 0 = A fazer, 1 = Executando, 2 = Concluída. Nova sem tempo → A fazer; com tempo → Concluída; iniciar o cronômetro → Executando (pausar não muda). Marcar como registrada → Concluída (desmarcar não muda). Na grade, clicar na etiqueta abre a lista de status (Alt+S). |
 | `Ordem` | int | sim | Ordem manual dentro do dia (prioridade), interna. Nova atividade entra no topo do dia; Alt+↑/↓ reordena. |
@@ -177,7 +178,8 @@ Legenda de prioridade: **[MVP]** essencial para a primeira versão · **[V2]** l
 
 ### 4.4 Nova atividade a partir de outra ("Repetir hoje") [MVP]
 - Disponível no menu de contexto, na barra de ações e pelo atalho `Ctrl+D`.
-- Copia: Projeto, Tipo, Descrição e Observações.
+- Copia: Projeto, Tipo, Descrição e Observações. Se houver subtarefas, pergunta se vão junto (desmarcadas); vale também
+  para Ctrl+arrastar no quadro e "Repetir hoje e iniciar".
 - Define: **Data = hoje**, Ciclo = atual, Registrado = não, **Tempo = zerado** (sempre).
 - Abre o painel de edição já preenchido, com foco no tempo, para o usuário só ajustar e salvar.
 - Com várias linhas selecionadas, repete todas de uma vez (útil para rotinas: daily, reuniões fixas etc.).
@@ -236,7 +238,15 @@ Tela **"Relatórios"** (aba própria), respeitando os mesmos filtros da listagem
 ### 4.8 Cronômetro [V2] — sugestão
 - Botão ▶ em cada atividade (e na atividade em edição) para medir o tempo em tempo real; soma ao `DuracaoSegundos`.
 - Apenas um cronômetro ativo por vez (iniciar outro pausa o atual).
-- Cronômetro visível na barra superior e no ícone da bandeja; sobrevive a fechar/reabrir o app (grava o horário de início).
+- Cronômetro visível na barra superior e no ícone da bandeja. O horário de início fica gravado no banco.
+- **Encerrar o app pausa o cronômetro** e soma o tempo (tarefa 42): "Sair" da bandeja, X sem "Fechar para a bandeja",
+  desligar/sair do Windows. Fechar para a bandeja **não** pausa. Exceção: tempo suspeito sem hora limite fica gravado
+  para decidir na próxima abertura. Se o app cair, o cronômetro gravado é restaurado ao abrir.
+- **Hora limite** (tarefa 42, Configurações → Cronômetro; desligada por padrão, 18:00): o cronômetro que **atravessa**
+  a hora limite é pausado somando só **até ela**. Com "Perguntar antes de pausar" (padrão), pergunta "Pausar" ou
+  "Continuar contando" (uma vez por cronômetro); sem, pausa sozinho e avisa. Cronômetro iniciado depois da hora limite
+  só é lembrado na do dia seguinte. Vale todos os dias. Regras em `Helpers/HoraLimite.cs`; `VigiaCronometroService`
+  verifica a cada 15 s, ao abrir o app e ao encerrar.
 - Aviso se ficar ativo por tempo muito longo (ex.: esqueceu ligado de um dia para o outro).
 - Ao pausar um tempo suspeito (10 h ou mais, ou que passou da meia-noite), o app pergunta: **Somar** ou **Descartar**.
 - Cronometrar uma atividade de outro dia oferece **"Repetir hoje e iniciar"** (cópia para hoje) ou iniciar na própria.
@@ -261,6 +271,7 @@ Tela **"Relatórios"** (aba própria), respeitando os mesmos filtros da listagem
   | `Ctrl+Enter` | Concluir a selecionada (pausa e soma o cronômetro, se estiver nela) |
   | `Alt+↑` / `Alt+↓` | Mover a atividade para cima/baixo dentro do dia (ordem manual) |
   | `Alt+S` | Abrir a lista de status da atividade selecionada |
+  | `Espaço` | Expandir/recolher subtarefas e observações da selecionada |
   | `Ctrl+L` | Alternar entre lista e quadro Kanban |
   | `Ctrl+Shift+F` | Abrir o painel de filtros |
   | Setas / `Alt+←` `Alt+→` (quadro) | Andar entre os cartões / levar o cartão para a coluna ao lado |
@@ -272,6 +283,8 @@ Tela **"Relatórios"** (aba própria), respeitando os mesmos filtros da listagem
 - **Importar da planilha atual** (CSV/Excel) [V2], para não perder o histórico.
 - **Backup** [V2]: cópia automática diária do banco, mantendo os últimos N arquivos; exportar/importar manualmente.
 - **Ícone na bandeja** [V2] ✅: menu rápido (abrir, nova atividade, daily, pausar/retomar cronômetro, sair), dica com o cronômetro e opção "Fechar para a bandeja" nas Configurações.
+- **Instância única** ✅ (tarefa 43): abrir o app de novo só traz a janela aberta para frente (mutex
+  `Local\GerenciadorAtividades-<AppId>` + sinal; `Helpers/InstanciaUnica.cs`). O instalador usa o mesmo nome em `AppMutex`.
 - **Atalho global** [Futuro]: abrir "nova atividade rápida" de qualquer lugar do Windows.
 - **Integração** [Futuro]: lançar o tempo direto no Jira/Azure DevOps e marcar "Registrado" automaticamente.
 

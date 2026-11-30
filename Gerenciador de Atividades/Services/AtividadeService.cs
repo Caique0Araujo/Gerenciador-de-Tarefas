@@ -14,13 +14,13 @@ public interface IAtividadeService
 
     /// <summary>
     /// Cópia de uma atividade para hoje ("Repetir hoje"): mesmo tipo, projeto, descrição e observações;
-    /// data de hoje, ciclo atual, tempo zerado, "A fazer" e não registrada; o tempo previsto é copiado. Tipo/projeto desativados não são copiados
+    /// data de hoje, ciclo atual, tempo zerado, "A fazer" e não registrada; o tempo previsto é copiado. Com <paramref name="comSubtarefas"/>, copia as subtarefas desmarcadas. Tipo/projeto desativados não são copiados
     /// (o motivo vem em <paramref name="aviso"/>).
     /// </summary>
-    Atividade CriarCopiaParaHoje(Atividade origem, out string? aviso);
+    Atividade CriarCopiaParaHoje(Atividade origem, out string? aviso, bool comSubtarefas = false);
 
     /// <summary>Igual ao <see cref="CriarCopiaParaHoje"/>, mas para outra data (Ctrl+arrastar no quadro por dia).</summary>
-    Atividade CriarCopia(Atividade origem, DateOnly data, out string? aviso);
+    Atividade CriarCopia(Atividade origem, DateOnly data, out string? aviso, bool comSubtarefas = false);
 
     /// <summary>
     /// Valida, aplica as regras (projeto × tipo, data de registro, registrar conclui) e grava. Retorna a atividade salva.
@@ -57,10 +57,10 @@ public class AtividadeService(
         };
     }
 
-    public Atividade CriarCopiaParaHoje(Atividade origem, out string? aviso) =>
-        CriarCopia(origem, DateOnly.FromDateTime(Agora), out aviso);
+    public Atividade CriarCopiaParaHoje(Atividade origem, out string? aviso, bool comSubtarefas = false) =>
+        CriarCopia(origem, DateOnly.FromDateTime(Agora), out aviso, comSubtarefas);
 
-    public Atividade CriarCopia(Atividade origem, DateOnly data, out string? aviso)
+    public Atividade CriarCopia(Atividade origem, DateOnly data, out string? aviso, bool comSubtarefas = false)
     {
         aviso = null;
         var copia = CriarNova();
@@ -68,6 +68,10 @@ public class AtividadeService(
         copia.Descricao = origem.Descricao;
         copia.Observacoes = origem.Observacoes;
         copia.TempoPrevistoSegundos = origem.TempoPrevistoSegundos;
+        if (comSubtarefas)
+        {
+            copia.Subtarefas = origem.Subtarefas.Select(s => new Subtarefa { Texto = s.Texto }).ToList();
+        }
 
         var tipo = tipos.Obter(origem.TipoId);
         if (tipo is { Ativo: true })

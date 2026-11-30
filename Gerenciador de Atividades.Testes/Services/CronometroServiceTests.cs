@@ -86,6 +86,29 @@ public class CronometroServiceTests : IDisposable
     }
 
     [Fact]
+    public void PausarAte_ContaSoAteOHorarioInformado()
+    {
+        _cronometro.Iniciar(_a2); // 09:30
+        Avancar(TimeSpan.FromHours(2));
+
+        var somados = _cronometro.Pausar(somarTempo: true, ate: new DateTime(2026, 10, 12, 10, 0, 0));
+
+        Assert.Equal(1800, somados);
+        Assert.Equal(1800, _atividades.Obter(_a2)!.DuracaoSegundos);
+    }
+
+    [Fact]
+    public void PausarAte_NuncaContaMaisQueODecorridoNemNegativo()
+    {
+        _cronometro.Iniciar(_a2);
+        Avancar(TimeSpan.FromMinutes(10));
+        Assert.Equal(600, _cronometro.Pausar(ate: new DateTime(2026, 10, 12, 18, 0, 0)));
+
+        _cronometro.Iniciar(_a2);
+        Assert.Equal(0, _cronometro.Pausar(ate: new DateTime(2026, 10, 12, 8, 0, 0)));
+    }
+
+    [Fact]
     public void PausarSemSomar_DescartaOTempo()
     {
         _cronometro.Iniciar(_a1);
