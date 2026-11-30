@@ -268,4 +268,21 @@ public class AtividadeServiceTests : IDisposable
         Assert.Equal(600, copia.TempoPrevistoSegundos);
         Assert.Equal("Daily", copia.Descricao);
     }
+
+    [Fact]
+    public void Copia_SubtarefasSoComOpcao_EVemDesmarcadas()
+    {
+        var origem = _servico.Salvar(new Atividade
+        {
+            Data = new DateOnly(2026, 10, 9), TipoId = _reunioes.Id, CicloId = _cicloAtual, Descricao = "Deploy",
+            Subtarefas = [new() { Texto = "Build", Concluida = true }, new() { Texto = "Publicar" }],
+        });
+
+        Assert.Empty(_servico.CriarCopiaParaHoje(origem, out _).Subtarefas);
+
+        var copia = _servico.CriarCopiaParaHoje(origem, out _, comSubtarefas: true);
+        Assert.Equal(["Build", "Publicar"], copia.Subtarefas.Select(s => s.Texto));
+        Assert.All(copia.Subtarefas, s => Assert.False(s.Concluida));
+        Assert.True(origem.Subtarefas[0].Concluida); // a original não muda
+    }
 }

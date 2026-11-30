@@ -43,17 +43,20 @@ public interface IAtividadeRepositorio
 
     /// <summary>Muda o status das atividades.</summary>
     void DefinirStatus(IEnumerable<int> ids, StatusAtividade status);
+
+    /// <summary>Grava só as subtarefas (marcar/desmarcar direto na listagem).</summary>
+    void DefinirSubtarefas(int id, IEnumerable<Subtarefa> subtarefas);
 }
 
 public class AtividadeRepositorio(IBanco banco, TimeProvider relogio) : RepositorioBase(banco, relogio), IAtividadeRepositorio
 {
     private const string Colunas =
         "Id, Data, TipoId, ProjetoId, Descricao, DuracaoSegundos, CicloId, Registrado, DataRegistro, Observacoes, " +
-        "TempoPrevistoSegundos, Status, Ordem, CriadoEm, AlteradoEm";
+        "TempoPrevistoSegundos, Subtarefas, Status, Ordem, CriadoEm, AlteradoEm";
 
     private const string SelectDetalhe = """
         SELECT a.Id, a.Data, a.TipoId, a.ProjetoId, a.Descricao, a.DuracaoSegundos, a.CicloId,
-               a.Registrado, a.DataRegistro, a.Observacoes, a.TempoPrevistoSegundos, a.Status, a.Ordem,
+               a.Registrado, a.DataRegistro, a.Observacoes, a.TempoPrevistoSegundos, a.Subtarefas, a.Status, a.Ordem,
                a.CriadoEm, a.AlteradoEm,
                t.Nome  AS TipoNome,    t.Cor   AS TipoCor,
                p.Nome  AS ProjetoNome, p.Sigla AS ProjetoSigla, p.Cor AS ProjetoCor,
@@ -148,10 +151,10 @@ public class AtividadeRepositorio(IBanco banco, TimeProvider relogio) : Reposito
         var id = conexao.ExecuteScalar<long>(
             """
             INSERT INTO Atividade (Data, TipoId, ProjetoId, Descricao, DuracaoSegundos, CicloId,
-                                   Registrado, DataRegistro, Observacoes, TempoPrevistoSegundos, Status, Ordem,
+                                   Registrado, DataRegistro, Observacoes, TempoPrevistoSegundos, Subtarefas, Status, Ordem,
                                    CriadoEm, AlteradoEm)
             VALUES (@Data, @TipoId, @ProjetoId, @Descricao, @DuracaoSegundos, @CicloId,
-                    @Registrado, @DataRegistro, @Observacoes, @TempoPrevistoSegundos, @Status,
+                    @Registrado, @DataRegistro, @Observacoes, @TempoPrevistoSegundos, @Subtarefas, @Status,
                     (SELECT IFNULL(MIN(Ordem), 1) - 1 FROM Atividade WHERE Data = @Data),
                     @CriadoEm, @AlteradoEm);
             SELECT last_insert_rowid();
@@ -169,7 +172,7 @@ public class AtividadeRepositorio(IBanco banco, TimeProvider relogio) : Reposito
             $"""
             INSERT INTO Atividade ({Colunas})
             VALUES (@Id, @Data, @TipoId, @ProjetoId, @Descricao, @DuracaoSegundos, @CicloId,
-                    @Registrado, @DataRegistro, @Observacoes, @TempoPrevistoSegundos, @Status, @Ordem,
+                    @Registrado, @DataRegistro, @Observacoes, @TempoPrevistoSegundos, @Subtarefas, @Status, @Ordem,
                     @CriadoEm, @AlteradoEm)
             """,
             Parametros(
@@ -190,7 +193,7 @@ public class AtividadeRepositorio(IBanco banco, TimeProvider relogio) : Reposito
                    Data = @Data, TipoId = @TipoId, ProjetoId = @ProjetoId, Descricao = @Descricao,
                    DuracaoSegundos = @DuracaoSegundos, CicloId = @CicloId, Registrado = @Registrado,
                    DataRegistro = @DataRegistro, Observacoes = @Observacoes,
-                   TempoPrevistoSegundos = @TempoPrevistoSegundos, Status = @Status, AlteradoEm = @AlteradoEm
+                   TempoPrevistoSegundos = @TempoPrevistoSegundos, Subtarefas = @Subtarefas, Status = @Status, AlteradoEm = @AlteradoEm
              WHERE Id = @Id
             """,
             Parametros(atividade, criadoEm: null, alteradoEm: AgoraTexto()));
@@ -306,6 +309,14 @@ public class AtividadeRepositorio(IBanco banco, TimeProvider relogio) : Reposito
             new { status = (int)status, agora = AgoraTexto(), lista });
     }
 
+    public void DefinirSubtarefas(int id, IEnumerable<Subtarefa> subtarefas)
+    {
+        using var conexao = AbrirConexao();
+        conexao.Execute(
+            "UPDATE Atividade SET Subtarefas = @json, AlteradoEm = @agora WHERE Id = @id",
+            new { id, json = Subtarefa.ParaJson(subtarefas), agora = AgoraTexto() });
+    }
+
     private static object Parametros(Atividade a, string? criadoEm, string? alteradoEm) => new
     {
         a.Id,
@@ -319,6 +330,7 @@ public class AtividadeRepositorio(IBanco banco, TimeProvider relogio) : Reposito
         DataRegistro = FormatoBanco.DataHora(a.DataRegistro),
         Observacoes = string.IsNullOrWhiteSpace(a.Observacoes) ? null : a.Observacoes,
         a.TempoPrevistoSegundos,
+        Subtarefas = Subtarefa.ParaJson(a.Subtarefas),
         Status = (int)a.Status,
         a.Ordem,
         CriadoEm = criadoEm,

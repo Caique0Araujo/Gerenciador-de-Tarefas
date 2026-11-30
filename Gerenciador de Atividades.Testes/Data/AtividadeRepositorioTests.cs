@@ -414,4 +414,31 @@ public class AtividadeRepositorioTests : IDisposable
 
         Assert.Equal(StatusAtividade.AFazer, _repo.Obter(a.Id)!.Status);
     }
+
+    [Fact]
+    public void Subtarefas_GravaLeAtualizaERestaura()
+    {
+        var a = new Atividade
+        {
+            Data = new DateOnly(2026, 10, 12), TipoId = _reunioes, CicloId = _cicloAtual, Descricao = "Deploy",
+            Subtarefas = [new() { Texto = " Build " }, new() { Texto = "Publicar", Concluida = true }, new() { Texto = "  " }],
+        };
+        _repo.Inserir(a);
+
+        var salvo = _repo.Obter(a.Id)!;
+        Assert.Equal(["Build", "Publicar"], salvo.Subtarefas.Select(s => s.Texto));
+        Assert.Equal([false, true], salvo.Subtarefas.Select(s => s.Concluida));
+        Assert.Single(_repo.Listar(new FiltroAtividades()).Single(x => x.Id == a.Id).Subtarefas, s => s.Concluida);
+
+        salvo.Subtarefas[0].Concluida = true;
+        _repo.DefinirSubtarefas(a.Id, salvo.Subtarefas);
+        Assert.All(_repo.Obter(a.Id)!.Subtarefas, s => Assert.True(s.Concluida));
+
+        _repo.Excluir([a.Id]);
+        _repo.Restaurar(salvo);
+        Assert.Equal(2, _repo.Obter(a.Id)!.Subtarefas.Count);
+
+        _repo.DefinirSubtarefas(a.Id, []);
+        Assert.Empty(_repo.Obter(a.Id)!.Subtarefas);
+    }
 }

@@ -116,6 +116,7 @@ public class DialogoService(IContentDialogService dialogos) : IDialogoService
         ("Ctrl+Enter", "Concluir a selecionada (pausa o cronômetro se estiver nela)"),
         ("Alt+↑ / Alt+↓", "Mover a atividade para cima/baixo no dia"),
         ("Alt+S", "Mudar o status da selecionada (ou clique na etiqueta de status)"),
+        ("Espaço", "Expandir/recolher subtarefas e observações da selecionada"),
         ("Ctrl+L", "Alternar entre lista e quadro Kanban"),
         ("Setas (quadro)", "Andar entre os cartões"),
         ("Alt+← / Alt+→ (quadro)", "Levar o cartão para a coluna ao lado"),
@@ -205,4 +206,32 @@ public class DialogoService(IContentDialogService dialogos) : IDialogoService
         Text = mensagem,
         TextWrapping = TextWrapping.Wrap,
     };
+}
+
+public static class DialogoServiceExtensoes
+{
+    /// <summary>
+    /// Ao copiar atividades com subtarefas, pergunta se elas vão junto (tarefa 44).
+    /// Verdadeiro = copiar; falso = sem subtarefas (ou nenhuma tem); nulo = o usuário cancelou a cópia.
+    /// </summary>
+    public static async Task<bool?> PerguntarCopiarSubtarefasAsync(this IDialogoService dialogos, IEnumerable<Atividade> origens)
+    {
+        if (!origens.Any(a => a.Subtarefas.Count > 0))
+        {
+            return false;
+        }
+
+        var escolha = await dialogos.EscolherAsync(
+            "Copiar subtarefas?",
+            "A atividade copiada tem subtarefas. Quer copiá-las também? Elas vêm todas desmarcadas.",
+            "Copiar com subtarefas",
+            "Só a atividade");
+
+        return escolha switch
+        {
+            ContentDialogResult.Primary => true,
+            ContentDialogResult.Secondary => false,
+            _ => null,
+        };
+    }
 }

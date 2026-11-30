@@ -199,6 +199,11 @@ public partial class AtividadesPage : INavigableView<AtividadesViewModel>
             ViewModel.EditarCommand.Execute(item);
             e.Handled = true;
         }
+        else if (e.Key == Key.Space && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            ViewModel.AlternarExpansaoSelecionada(); // tarefa 44: passo a passo e observações
+            e.Handled = true;
+        }
         else if (e.Key == Key.Delete && ViewModel.ExcluirCommand.CanExecute(null))
         {
             ViewModel.ExcluirCommand.Execute(null);

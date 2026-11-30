@@ -180,7 +180,8 @@ public partial class AtividadesViewModel : ViewModelBase
                 return; // uma carga mais nova já foi pedida
             }
 
-            var itens = lista.Select(a => new AtividadeItemViewModel(a)).ToList();
+            var expandidas = Itens.Where(i => i.Expandida).Select(i => i.Id).ToHashSet();
+            var itens = lista.Select(a => new AtividadeItemViewModel(a) { Expandida = expandidas.Contains(a.Id) }).ToList();
             MostrarColunaPlanilha = situacoesPlanilha is not null;
             if (situacoesPlanilha is not null)
             {
@@ -601,12 +602,13 @@ public partial class AtividadesViewModel : ViewModelBase
 
         if (selecao.Count == 1)
         {
-            if (!await PodeDescartarEdicaoAsync())
+            if (!await PodeDescartarEdicaoAsync()
+                || await _dialogos.PerguntarCopiarSubtarefasAsync([selecao[0].Modelo]) is not bool comSubtarefas)
             {
                 return;
             }
 
-            var copia = _servico.CriarCopiaParaHoje(selecao[0].Modelo, out var aviso);
+            var copia = _servico.CriarCopiaParaHoje(selecao[0].Modelo, out var aviso, comSubtarefas);
             AbrirPainel(copia, focarTempo: aviso is null);
             if (aviso is not null)
             {
@@ -618,11 +620,16 @@ public partial class AtividadesViewModel : ViewModelBase
 
         // Várias: cria todas direto, com tempo zerado. Cada nova entra no topo do dia, então cria de baixo para
         // cima (na ordem exibida) para as cópias manterem a mesma ordem relativa das originais.
+        if (await _dialogos.PerguntarCopiarSubtarefasAsync(selecao.Select(i => i.Modelo)) is not bool comSubtarefasTodas)
+        {
+            return;
+        }
+
         var criadas = new List<Atividade>();
         var ignoradas = 0;
         foreach (var item in selecao.OrderByDescending(i => Itens.IndexOf(i)))
         {
-            var copia = _servico.CriarCopiaParaHoje(item.Modelo, out var aviso);
+            var copia = _servico.CriarCopiaParaHoje(item.Modelo, out var aviso, comSubtarefasTodas);
             if (aviso is not null || _servico.Validar(copia) is not null)
             {
                 ignoradas++;
@@ -652,6 +659,30 @@ public partial class AtividadesViewModel : ViewModelBase
         else
         {
             _notificacao.Aviso("Nenhuma atividade foi criada: os tipos ou projetos estão desativados.");
+        }
+    }
+
+    // ---------------- Subtarefas (tarefa 44) ----------------
+
+    /// <summary>Subtarefa marcada/desmarcada direto na listagem ou no quadro: grava na hora.</summary>
+    [RelayCommand]
+    private void SalvarSubtarefas(AtividadeItemViewModel? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        _atividades.DefinirSubtarefas(item.Id, item.Subtarefas);
+        item.AtualizarSubtarefas();
+    }
+
+    /// <summary>Espaço na grade: expande/recolhe a linha (passo a passo e observações).</summary>
+    public void AlternarExpansaoSelecionada()
+    {
+        if (Selecionada is { TemDetalhes: true } item)
+        {
+            item.Expandida = !item.Expandida;
         }
     }
 

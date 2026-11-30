@@ -28,6 +28,9 @@ public class Atividade
     /// <summary>Estimativa de tempo (opcional, só referência). Nulo = sem previsão.</summary>
     public int? TempoPrevistoSegundos { get; set; }
 
+    /// <summary>Passo a passo opcional (tarefa 44). Vazio = sem subtarefas.</summary>
+    public List<Subtarefa> Subtarefas { get; set; } = [];
+
     public StatusAtividade Status { get; set; } = StatusAtividade.AFazer;
 
     /// <summary>Posição dentro do dia (ordem manual/prioridade). Menor = mais acima.</summary>

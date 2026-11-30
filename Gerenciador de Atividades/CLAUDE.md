@@ -48,7 +48,8 @@ Prioridades, nesta ordem:
 | `CicloId` | int | sim | FK para `Ciclo`. Padrão: o ciclo atual; pode ser trocado no formulário. |
 | `Registrado` | bool | sim | Padrão `false`. |
 | `DataRegistro` | datetime | não | Preenchido automaticamente ao marcar como registrado. |
-| `Observacoes` | texto longo | não | Observações adicionais. |
+| `Observacoes` | texto longo | não | Observações adicionais (as "anotações"; aparecem na linha expandida da lista). |
+| `Subtarefas` | JSON | não | Passo a passo opcional (tarefa 44): `[{"Texto","Concluida"}]`. Não muda o status. Na lista: progresso "2/5" e linha expansível (seta ou Espaço) com as subtarefas clicáveis e as observações; no quadro: progresso com a lista no tooltip. |
 | `TempoPrevistoSegundos` | int | não | Estimativa opcional, **só referência** (sem avisos nem destaque ao estourar). Copiada pelo "Repetir hoje". |
 | `Status` | int | sim | 0 = A fazer, 1 = Executando, 2 = Concluída. Nova sem tempo → A fazer; com tempo → Concluída; iniciar o cronômetro → Executando (pausar não muda). Marcar como registrada → Concluída (desmarcar não muda). Na grade, clicar na etiqueta abre a lista de status (Alt+S). |
 | `Ordem` | int | sim | Ordem manual dentro do dia (prioridade), interna. Nova atividade entra no topo do dia; Alt+↑/↓ reordena. |
@@ -177,7 +178,8 @@ Legenda de prioridade: **[MVP]** essencial para a primeira versão · **[V2]** l
 
 ### 4.4 Nova atividade a partir de outra ("Repetir hoje") [MVP]
 - Disponível no menu de contexto, na barra de ações e pelo atalho `Ctrl+D`.
-- Copia: Projeto, Tipo, Descrição e Observações.
+- Copia: Projeto, Tipo, Descrição e Observações. Se houver subtarefas, pergunta se vão junto (desmarcadas); vale também
+  para Ctrl+arrastar no quadro e "Repetir hoje e iniciar".
 - Define: **Data = hoje**, Ciclo = atual, Registrado = não, **Tempo = zerado** (sempre).
 - Abre o painel de edição já preenchido, com foco no tempo, para o usuário só ajustar e salvar.
 - Com várias linhas selecionadas, repete todas de uma vez (útil para rotinas: daily, reuniões fixas etc.).
@@ -269,6 +271,7 @@ Tela **"Relatórios"** (aba própria), respeitando os mesmos filtros da listagem
   | `Ctrl+Enter` | Concluir a selecionada (pausa e soma o cronômetro, se estiver nela) |
   | `Alt+↑` / `Alt+↓` | Mover a atividade para cima/baixo dentro do dia (ordem manual) |
   | `Alt+S` | Abrir a lista de status da atividade selecionada |
+  | `Espaço` | Expandir/recolher subtarefas e observações da selecionada |
   | `Ctrl+L` | Alternar entre lista e quadro Kanban |
   | `Ctrl+Shift+F` | Abrir o painel de filtros |
   | Setas / `Alt+←` `Alt+→` (quadro) | Andar entre os cartões / levar o cartão para a coluna ao lado |

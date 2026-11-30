@@ -49,7 +49,12 @@ public class FluxoCronometroService(
 
             if (escolha == ContentDialogResult.Primary)
             {
-                var copia = atividades.CriarCopiaParaHoje(atividade, out var aviso);
+                if (await dialogos.PerguntarCopiarSubtarefasAsync([atividade]) is not bool comSubtarefas)
+                {
+                    return;
+                }
+
+                var copia = atividades.CriarCopiaParaHoje(atividade, out var aviso, comSubtarefas);
                 if (aviso is not null)
                 {
                     notificacao.Aviso($"{aviso} Edite a atividade antes de cronometrar.");

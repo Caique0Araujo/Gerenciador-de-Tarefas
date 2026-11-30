@@ -253,6 +253,23 @@
                                     Symbol="Note24"
                                     ToolTip="{Binding Observacoes}"
                                     Visibility="{Binding TemObservacoes, Converter={StaticResource BoolParaVisibilidade}}" />
+                                <!--  Progresso do passo a passo (tarefa 44); a lista fica no tooltip  -->
+                                <StackPanel
+                                    Margin="6,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Orientation="Horizontal"
+                                    ToolTip="{Binding DicaSubtarefas}"
+                                    Visibility="{Binding TemSubtarefas, Converter={StaticResource BoolParaVisibilidade}}">
+                                    <ui:SymbolIcon
+                                        Margin="0,0,3,0"
+                                        FontSize="14"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        Symbol="TaskListLtr24" />
+                                    <TextBlock
+                                        FontSize="12"
+                                        Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                        Text="{Binding ResumoSubtarefas}" />
+                                </StackPanel>
                                 <Border Margin="2,0,0,0" Visibility="{Binding DataContext.ViewModel.MostrarColunaPlanilha, RelativeSource={RelativeSource AncestorType=Page}, Converter={StaticResource BoolParaVisibilidade}}">
                                     <ui:Button
                                         Margin="0,-4,-4,-4"
