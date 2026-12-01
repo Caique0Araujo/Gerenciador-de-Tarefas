@@ -18,6 +18,9 @@ public partial class ColunaQuadroViewModel(ColunaKanban<AtividadeItemViewModel> 
 
     public DateOnly? Data => Modelo.Data;
 
+    /// <summary>Coluna "Sem data" do quadro por dia (issue #10).</summary>
+    public bool SemData => Modelo.SemData;
+
     public bool EhHoje => Modelo.EhHoje;
 
     public bool AceitaSoltar => Modelo.AceitaSoltar;

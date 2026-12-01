@@ -10,6 +10,12 @@ public class FiltroAtividades
 
     public DateOnly? DataFim { get; set; }
 
+    /// <summary>Só as atividades sem data (issue #10). Ignora DataInicio/DataFim.</summary>
+    public bool SomenteSemData { get; set; }
+
+    /// <summary>Com período (DataInicio/DataFim), traz também as sem data (ex.: "sem data e hoje").</summary>
+    public bool IncluirSemData { get; set; }
+
     public IReadOnlyCollection<int>? TipoIds { get; set; }
 
     public IReadOnlyCollection<int>? ProjetoIds { get; set; }

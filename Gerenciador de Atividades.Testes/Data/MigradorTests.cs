@@ -153,4 +153,72 @@ public class MigradorTests : IDisposable
             }
         }
     }
+
+    [Fact]
+    public void Migracao007_DataFicaOpcional_MantendoDadosIdsCronometroEContador()
+    {
+        var caminho = Path.Combine(Path.GetTempPath(), $"gerenciador_teste_{Guid.NewGuid():N}.db");
+        var banco = new Banco(caminho);
+        var migrador = new Migrador(banco);
+        var scripts = Migrador.CarregarScriptsEmbutidos();
+
+        try
+        {
+            migrador.Executar(scripts.Where(s => s.Versao < 7));
+            using (var conexao = banco.AbrirConexao())
+            {
+                conexao.Execute("INSERT INTO Ciclo (Nome, Atual, CriadoEm) VALUES ('Sprint 1', 1, '2026-10-01 08:00:00')");
+                const string inserir = """
+                    INSERT INTO Atividade (Data, TipoId, Descricao, CicloId, Subtarefas, Status, Ordem, CriadoEm, AlteradoEm)
+                    VALUES (@Data, (SELECT MIN(Id) FROM TipoAtividade), @Descricao, (SELECT Id FROM Ciclo), @Subtarefas, 1, @Ordem,
+                            '2026-10-01 08:00:00', '2026-10-01 08:00:00')
+                    """;
+                conexao.Execute(inserir, new[]
+                {
+                    new { Data = "2026-10-12", Descricao = "A", Subtarefas = (string?)"[{\"Texto\":\"x\",\"Concluida\":true}]", Ordem = 3 },
+                    new { Data = "2026-10-12", Descricao = "B", Subtarefas = (string?)null, Ordem = 0 },
+                    new { Data = "2026-10-13", Descricao = "C (será apagada)", Subtarefas = (string?)null, Ordem = 0 },
+                });
+                conexao.Execute("DELETE FROM Atividade WHERE Descricao LIKE 'C%'"); // maior Id já usado = 3
+                conexao.Execute("INSERT INTO Cronometro (Id, AtividadeId, IniciadoEm) VALUES (1, 1, '2026-10-12 09:00:00')");
+            }
+
+            migrador.Executar(scripts);
+
+            using var leitura = banco.AbrirConexao();
+            var linhas = leitura.Query<(long Id, string Descricao, string? Subtarefas, long Status, long Ordem)>(
+                "SELECT Id, Descricao, Subtarefas, Status, Ordem FROM Atividade ORDER BY Id").ToList();
+            Assert.Equal([(1L, "A"), (2L, "B")], linhas.Select(l => (l.Id, l.Descricao)));
+            Assert.Contains("Concluida", linhas[0].Subtarefas);
+            Assert.Equal(3, linhas[0].Ordem);
+            Assert.Equal(1, linhas[0].Status);
+
+            // O cronômetro em andamento sobrevive à troca da tabela (ON DELETE CASCADE).
+            Assert.Equal(1, leitura.ExecuteScalar<long>("SELECT AtividadeId FROM Cronometro"));
+
+            // Agora aceita atividade sem data, e o Id novo não reaproveita o 3 apagado.
+            var novoId = leitura.ExecuteScalar<long>("""
+                INSERT INTO Atividade (Data, TipoId, Descricao, CicloId, CriadoEm, AlteradoEm)
+                VALUES (NULL, (SELECT MIN(Id) FROM TipoAtividade), 'Sem data', (SELECT Id FROM Ciclo), 'x', 'x');
+                SELECT last_insert_rowid();
+                """);
+            Assert.Equal(4, novoId);
+
+            // Chave estrangeira do cronômetro continua valendo: apagar a atividade apaga o cronômetro.
+            leitura.Execute("DELETE FROM Atividade WHERE Id = 1");
+            Assert.Equal(0, leitura.ExecuteScalar<long>("SELECT COUNT(*) FROM Cronometro"));
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            try
+            {
+                File.Delete(caminho);
+            }
+            catch (IOException)
+            {
+                // arquivo temporário
+            }
+        }
+    }
 }

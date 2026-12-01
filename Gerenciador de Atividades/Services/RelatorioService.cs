@@ -15,8 +15,8 @@ public sealed record LinhaRelatorioAtividade(
     int Quantidade,
     int TotalSegundos,
     int PendenteSegundos,
-    DateOnly PrimeiroDia,
-    DateOnly UltimoDia)
+    DateOnly? PrimeiroDia,
+    DateOnly? UltimoDia)
 {
     public string TotalFormatado => Tempo.FormatarHHMMSS(TotalSegundos);
 
@@ -24,8 +24,9 @@ public sealed record LinhaRelatorioAtividade(
 
     public string PendenteFormatado => PendenteSegundos == 0 ? "—" : Tempo.FormatarHHMMSS(PendenteSegundos);
 
-    public string Periodo => PrimeiroDia == UltimoDia
-        ? PrimeiroDia.ToString("dd/MM", CultureInfo.InvariantCulture)
+    /// <summary>"09/10", "09/10 a 14/10" ou "Sem data" (quando nenhum lançamento tem data, issue #10).</summary>
+    public string Periodo => PrimeiroDia is null ? "Sem data"
+        : PrimeiroDia == UltimoDia ? PrimeiroDia.Value.ToString("dd/MM", CultureInfo.InvariantCulture)
         : $"{PrimeiroDia:dd/MM} a {UltimoDia:dd/MM}";
 }
 
@@ -121,7 +122,7 @@ public class RelatorioService(IAtividadeRepositorio atividades, IAgrupamentoServ
             lista.Count,
             total,
             lista.Where(a => !a.Registrado).Sum(a => a.DuracaoSegundos),
-            lista.Select(a => a.Data).Distinct().Count());
+            lista.Where(a => a.Data is not null).Select(a => a.Data).Distinct().Count()); // "Sem data" não é um dia
     }
 
     private static LinhaRelatorioCategoria Categoria(

@@ -77,6 +77,7 @@ A especificação completa está no [`CLAUDE.md`](../CLAUDE.md); cada tarefa ref
 | 42 | [Hora limite do cronômetro e pausar ao fechar o app](42-hora-limite-cronometro.md) | 22 | 🔎 |
 | 43 | [Abrir o aplicativo uma vez só (instância única)](43-instancia-unica.md) | 26 | 🔎 |
 | 44 | [Subtarefas (passo a passo) e anotações na listagem](44-subtarefas.md) | 11, 14, 40 | 🔎 |
+| 45 | [Atividades sem data (planejar e escolher o dia depois)](45-data-opcional.md) | 10, 40, 44 | 🔎 |
 
 ### Fase 3 – Extras
 

@@ -250,4 +250,28 @@ public class FiltrosViewModelTests : IDisposable
         Assert.True(relatorios.NaBarraCiclo); // a outra barra foi avisada
         Assert.True(Nova().NaBarraCiclo);     // e uma barra nova já nasce assim
     }
+
+    [Fact]
+    public void PeriodoSemData_EIncluirSemDataComHoje()
+    {
+        _filtros.Periodo = _filtros.OpcoesPeriodo.Single(p => p.Valor == Periodo.SemData);
+        var soSemData = _filtros.CriarFiltro();
+        Assert.True(soSemData.SomenteSemData);
+        Assert.Null(soSemData.DataInicio);
+        Assert.False(_filtros.PeriodoComDatas); // "+ sem data" não aparece
+
+        _filtros.Periodo = _filtros.OpcoesPeriodo.Single(p => p.Valor == Periodo.Hoje);
+        _filtros.IncluirSemData = true;
+        var hojeESemData = _filtros.CriarFiltro();
+        Assert.False(hojeESemData.SomenteSemData);
+        Assert.True(hojeESemData.IncluirSemData);
+        Assert.Equal(new DateOnly(2026, 10, 12), hojeESemData.DataInicio);
+
+        // Com "Qualquer data", as sem data já vêm: a opção é ignorada.
+        _filtros.Periodo = _filtros.OpcoesPeriodo[0];
+        Assert.False(_filtros.CriarFiltro().IncluirSemData);
+
+        _filtros.Limpar();
+        Assert.False(_filtros.IncluirSemData);
+    }
 }

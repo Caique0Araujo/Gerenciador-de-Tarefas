@@ -44,7 +44,7 @@ public partial class AtividadeFormViewModel : ObservableObject
         Ciclos = ciclos;
         Sugestoes = sugestoes.ToList();
 
-        Data = atividade.Data.ToDateTime(TimeOnly.MinValue);
+        Data = atividade.Data?.ToDateTime(TimeOnly.MinValue);
         Tipo = Tipos.FirstOrDefault(t => t.Id == atividade.TipoId);
         Projeto = Projetos.FirstOrDefault(p => p.Id == atividade.ProjetoId);
         Descricao = atividade.Descricao;
@@ -125,8 +125,16 @@ public partial class AtividadeFormViewModel : ObservableObject
 
     private void AoAlterarListaDeSubtarefas(object? sender, NotifyCollectionChangedEventArgs e) => Alterado = true;
 
+    /// <summary>Dia da atividade; vazio = "Sem data" (issue #10).</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemData))]
     private DateTime? _data;
+
+    public bool TemData => Data is not null;
+
+    /// <summary>Botão "Sem data" do painel: tira a data (o dia é escolhido depois).</summary>
+    [RelayCommand]
+    private void TirarData() => Data = null;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ProjetoHabilitado))]
@@ -310,8 +318,7 @@ public partial class AtividadeFormViewModel : ObservableObject
         CompletarCodigoDaDescricao();
         AdicionarSubtarefa(); // texto digitado sem Enter não se perde ao salvar
 
-        Erro = Data is null ? "Informe a data."
-            : string.IsNullOrWhiteSpace(Descricao) ? "Informe a descrição da atividade."
+        Erro = string.IsNullOrWhiteSpace(Descricao) ? "Informe a descrição da atividade."
             : ErroTempo is not null ? ErroTempo
             : ErroPrevisto is not null ? ErroPrevisto
             : Tipo is null ? "Escolha o tipo da atividade."
@@ -325,7 +332,7 @@ public partial class AtividadeFormViewModel : ObservableObject
     public Atividade CriarAtividade() => new()
     {
         Id = _original.Id,
-        Data = DateOnly.FromDateTime(Data ?? DateTime.Today),
+        Data = Data is DateTime dia ? DateOnly.FromDateTime(dia) : null,
         TipoId = Tipo?.Id ?? 0,
         ProjetoId = ProjetoHabilitado ? Projeto?.Id : null,
         Descricao = Descricao.Trim(),

@@ -40,7 +40,7 @@ Prioridades, nesta ordem:
 | Campo | Tipo | Obrigatório | Observações |
 |---|---|---|---|
 | `Id` | int | sim | Chave primária, autoincremento. |
-| `Data` | date | sim | Dia em que a atividade foi realizada. Padrão: hoje. |
+| `Data` | date | não | Dia em que a atividade foi (ou será) realizada. Padrão: hoje. **Vazia = "Sem data"** (issue #10, tarefa 45): atividade planejada, o dia é escolhido depois (botão "Sem data" no painel). |
 | `TipoId` | int | sim | FK para `TipoAtividade`. |
 | `ProjetoId` | int | condicional | FK para `Projeto`. **Obrigatório** quando o tipo exige projeto (Implementação); **vazio** nos demais tipos, exibido como "Geral". |
 | `Descricao` | texto (até 500) | sim | Descrição livre. Pode começar com o código do card (`FSL-123 – Ajuste login`) ou não ter código (`Planejar treinamento`). Autocompletar a partir do histórico. |
@@ -140,13 +140,15 @@ Legenda de prioridade: **[MVP]** essencial para a primeira versão · **[V2]** l
 - Grade (DataGrid) com as colunas: Projeto (etiqueta com sigla), Tipo (etiqueta colorida), Descrição, Tempo (HH:MM:SS),
   Minutos, Ciclo, Registrado (checkbox clicável direto na grade), Observações (ícone com tooltip quando houver).
 - Agrupamento visual por **dia** (cabeçalho "Hoje · seg, 12/10 — 3 atividades · 07:45:00"), recolhível. A data fica no cabeçalho do dia, não em coluna.
+  As atividades sem data ficam num grupo **"Sem data"**, sempre no topo.
 - Ordenar por coluna ordena dentro de cada dia; os dias ficam sempre do mais recente para o mais antigo.
 - Ordenação por qualquer coluna; padrão: data mais recente primeiro.
 - **Rodapé com totalizador** do que está filtrado: quantidade de atividades, tempo total e tempo ainda não registrado.
 - Duplo clique (ou `Enter`) abre a edição; seleção múltipla para ações em lote.
 - **Quadro Kanban** [V2] (alternativa à lista, `Ctrl+L`; o app lembra a última escolha): cartões em colunas
   **por status** (A fazer · Executando · Concluída — esta só com a semana atual) ou **por dia** (dias úteis da semana
-  escolhida, com navegação de semana; lançamentos em dias não úteis vão para uma coluna extra). Arrastar muda o status
+  escolhida, com navegação de semana; lançamentos em dias não úteis vão para uma coluna extra; as sem data, para a coluna **"Sem data"** à esquerda, de onde se
+  arrasta para o dia, e vice-versa). Arrastar muda o status
   ou a data (e a ordem no dia); Ctrl+arrastar no modo por dia copia (regras do "Repetir hoje", com a data da coluna).
   Botão + por coluna, totais por coluna, cronômetro, seletor de status, copiar minutos e planilha no cartão. Filtros,
   painel, atalhos e menu de contexto são os mesmos da lista; no modo por dia, a semana substitui o filtro de período.
@@ -158,7 +160,7 @@ Legenda de prioridade: **[MVP]** essencial para a primeira versão · **[V2]** l
 ### 4.2 Filtros dinâmicos [MVP]
 - **Padrão ao abrir: ciclo atual.**
 - Filtros combináveis: Ciclo (incluindo "Todos"), período de datas (com atalhos: Hoje, Ontem, Esta semana, Semana passada,
-  Este mês), Projeto (múltipla seleção, incluindo "Geral"), Tipo (múltipla seleção), Registrado (Todos / Sim / Não), busca de texto livre (Descrição e Observações).
+  Este mês), **Sem data** (só as sem data) e, com um período de datas, a caixa **"+ sem data"** (ex.: "sem data e hoje"), Projeto (múltipla seleção, incluindo "Geral"), Tipo (múltipla seleção), Registrado (Todos / Sim / Não), busca de texto livre (Descrição e Observações).
 - Aplicação instantânea (sem botão "Filtrar"), com pequeno atraso na busca de texto para não travar.
 - **Barra enxuta** (tarefa 41, estilo Linear/Notion): busca + filtros **fixados na barra** + botão **"Filtros (n)"**
   (`Ctrl+Shift+F`) com o painel dos demais. Cada filtro tem um alfinete 📌 no painel para fixar/desafixar; também em
@@ -230,6 +232,7 @@ Tela **"Relatórios"** (aba própria), respeitando os mesmos filtros da listagem
 - Sempre na **próxima linha vazia**: abaixo da última célula com conteúdo visível na coluna de referência, com trava no
   script contra dois envios na mesma linha. A coluna de referência precisa sair preenchida em todo envio; em planilhas
   de respostas de formulário, é a do carimbo de data/hora, preenchida com `{Agora}` (`"tipo": "datahora"`).
+- Atividade sem data não é enviada (pede para escolher o dia antes: a coluna de referência costuma ser a {Data}).
 - Uma atividade por vez; já enviada → pergunta antes de reenviar; cronômetro ligado nela → pausa e soma antes;
   tempo zerado → confirma. Falha não marca nada e mostra o motivo.
 - Conexão: script genérico do app (botão "Copiar script", já com o token) publicado como App da Web
@@ -250,6 +253,7 @@ Tela **"Relatórios"** (aba própria), respeitando os mesmos filtros da listagem
 - Aviso se ficar ativo por tempo muito longo (ex.: esqueceu ligado de um dia para o outro).
 - Ao pausar um tempo suspeito (10 h ou mais, ou que passou da meia-noite), o app pergunta: **Somar** ou **Descartar**.
 - Cronometrar uma atividade de outro dia oferece **"Repetir hoje e iniciar"** (cópia para hoje) ou iniciar na própria.
+  Cronometrar uma atividade **sem data** coloca a data de hoje nela (com aviso).
 
 ### 4.9 Outras melhorias de usabilidade
 - **Atalhos de teclado** [MVP] (exibidos nos tooltips):

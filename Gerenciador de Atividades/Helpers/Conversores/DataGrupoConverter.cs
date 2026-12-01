@@ -2,11 +2,16 @@ using System.Windows.Data;
 
 namespace Gerenciador_de_Atividades.Helpers.Conversores;
 
-/// <summary>Data do grupo → "Hoje · seg, 12/10", "Ontem · dom, 11/10" ou "Sex, 09/10".</summary>
+/// <summary>Data do grupo → "Hoje · seg, 12/10", "Ontem · dom, 11/10", "Sex, 09/10" ou "Sem data" (nula, issue #10).</summary>
 public class DataGrupoConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
+        if (value is null)
+        {
+            return "Sem data";
+        }
+
         if (value is not DateOnly data)
         {
             return value?.ToString() ?? string.Empty;

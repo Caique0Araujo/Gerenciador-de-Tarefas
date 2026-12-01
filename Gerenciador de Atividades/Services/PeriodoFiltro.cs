@@ -3,6 +3,7 @@ namespace Gerenciador_de_Atividades.Services;
 public enum Periodo
 {
     Todos,
+    SemData,
     Hoje,
     Ontem,
     EstaSemana,
@@ -18,6 +19,7 @@ public static class PeriodoFiltro
     public static string Nome(Periodo periodo) => periodo switch
     {
         Periodo.Todos => "Qualquer data",
+        Periodo.SemData => "Sem data",
         Periodo.Hoje => "Hoje",
         Periodo.Ontem => "Ontem",
         Periodo.EstaSemana => "Esta semana",
@@ -28,7 +30,7 @@ public static class PeriodoFiltro
         _ => periodo.ToString(),
     };
 
-    /// <summary>Datas inicial e final (inclusivas). Para "Todos" e "Personalizado" retorna nulos.</summary>
+    /// <summary>Datas inicial e final (inclusivas). Para "Todos", "Sem data" e "Personalizado" retorna nulos.</summary>
     public static (DateOnly? Inicio, DateOnly? Fim) Calcular(Periodo periodo, DateOnly hoje)
     {
         var inicioSemana = hoje.AddDays(-(((int)hoje.DayOfWeek + 6) % 7)); // segunda-feira

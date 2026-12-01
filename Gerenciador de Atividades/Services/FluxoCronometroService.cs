@@ -34,11 +34,19 @@ public class FluxoCronometroService(
         var alvo = atividade.Id;
         var hoje = DateOnly.FromDateTime(relogio.GetLocalNow().DateTime);
 
-        if (atividade.Data != hoje)
+        if (atividade.Data is null)
+        {
+            // Sem data (issue #10): começou a fazer agora, então o dia é hoje.
+            atividades.DefinirData(atividade.Id, hoje);
+            atividade.Data = hoje;
+            notificacao.Info("A atividade estava sem data e foi colocada em hoje.");
+            mensageiro.Send(new AtividadesAlteradasMensagem());
+        }
+        else if (atividade.Data != hoje)
         {
             var escolha = await dialogos.EscolherAsync(
                 "Atividade de outro dia",
-                $"Esta atividade é de {FormatoData.DiaEData(atividade.Data)}. Quer criar uma cópia para hoje e cronometrar nela?",
+                $"Esta atividade é de {FormatoData.DiaEData(atividade.Data.Value)}. Quer criar uma cópia para hoje e cronometrar nela?",
                 "Repetir hoje e iniciar",
                 "Iniciar nesta mesmo");
 

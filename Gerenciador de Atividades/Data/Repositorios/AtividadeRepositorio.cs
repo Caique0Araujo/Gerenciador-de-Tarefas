@@ -35,8 +35,11 @@ public interface IAtividadeRepositorio
     /// <summary>Última atividade de cada descrição distinta (para o autocompletar), da mais recente para a mais antiga.</summary>
     List<Atividade> ListarDescricoesRecentes(int limite = 200);
 
-    /// <summary>Ids das atividades do dia, na ordem manual atual (de cima para baixo).</summary>
-    List<int> ListarIdsDoDia(DateOnly data);
+    /// <summary>Ids das atividades do dia (nulo = as sem data), na ordem manual atual (de cima para baixo).</summary>
+    List<int> ListarIdsDoDia(DateOnly? data);
+
+    /// <summary>Muda só a data (nulo = sem data); a atividade vai para o topo do novo dia.</summary>
+    void DefinirData(int id, DateOnly? data);
 
     /// <summary>Grava a ordem manual: a posição de cada id na lista vira a sua Ordem.</summary>
     void Reordenar(IReadOnlyList<int> idsNaNovaOrdem);
@@ -81,16 +84,28 @@ public class AtividadeRepositorio(IBanco banco, TimeProvider relogio) : Reposito
             parametros.Add("CicloId", cicloId);
         }
 
-        if (filtro.DataInicio is DateOnly inicio)
+        if (filtro.SomenteSemData)
         {
-            sql.AppendLine(" AND a.Data >= @DataInicio");
-            parametros.Add("DataInicio", FormatoBanco.Data(inicio));
+            sql.AppendLine(" AND a.Data IS NULL");
         }
-
-        if (filtro.DataFim is DateOnly fim)
+        else if (filtro.DataInicio is not null || filtro.DataFim is not null)
         {
-            sql.AppendLine(" AND a.Data <= @DataFim");
-            parametros.Add("DataFim", FormatoBanco.Data(fim));
+            // Período: "a.Data >= x AND a.Data <= y" (NULL nunca passa), mais as sem data se pedido.
+            var periodo = new List<string>();
+            if (filtro.DataInicio is DateOnly inicio)
+            {
+                periodo.Add("a.Data >= @DataInicio");
+                parametros.Add("DataInicio", FormatoBanco.Data(inicio));
+            }
+
+            if (filtro.DataFim is DateOnly fim)
+            {
+                periodo.Add("a.Data <= @DataFim");
+                parametros.Add("DataFim", FormatoBanco.Data(fim));
+            }
+
+            var condicao = string.Join(" AND ", periodo);
+            sql.Append(" AND (").Append(filtro.IncluirSemData ? $"({condicao}) OR a.Data IS NULL" : condicao).AppendLine(")");
         }
 
         if (filtro.TipoIds is { Count: > 0 } tipos)
@@ -134,7 +149,7 @@ public class AtividadeRepositorio(IBanco banco, TimeProvider relogio) : Reposito
             parametros.Add("Texto", $"%{EscaparLike(filtro.Texto.Trim())}%");
         }
 
-        sql.AppendLine(" ORDER BY a.Data DESC, a.Ordem, a.Id DESC");
+        sql.AppendLine(" ORDER BY a.Data IS NOT NULL, a.Data DESC, a.Ordem, a.Id DESC"); // "Sem data" primeiro
 
         using var conexao = AbrirConexao();
         return conexao.Query<AtividadeDetalhe>(sql.ToString(), parametros).ToList();
@@ -158,7 +173,7 @@ public class AtividadeRepositorio(IBanco banco, TimeProvider relogio) : Reposito
                                    CriadoEm, AlteradoEm)
             VALUES (@Data, @TipoId, @ProjetoId, @Descricao, @DuracaoSegundos, @CicloId,
                     @Registrado, @DataRegistro, @Observacoes, @TempoPrevistoSegundos, @Subtarefas, @Status,
-                    (SELECT IFNULL(MIN(Ordem), 1) - 1 FROM Atividade WHERE Data = @Data),
+                    (SELECT IFNULL(MIN(Ordem), 1) - 1 FROM Atividade WHERE Data IS @Data),
                     @CriadoEm, @AlteradoEm);
             SELECT last_insert_rowid();
             """,
@@ -190,8 +205,8 @@ public class AtividadeRepositorio(IBanco banco, TimeProvider relogio) : Reposito
         conexao.Execute(
             """
             UPDATE Atividade
-               SET Ordem = CASE WHEN Data <> @Data
-                                THEN (SELECT IFNULL(MIN(o.Ordem), 1) - 1 FROM Atividade o WHERE o.Data = @Data)
+               SET Ordem = CASE WHEN Data IS NOT @Data
+                                THEN (SELECT IFNULL(MIN(o.Ordem), 1) - 1 FROM Atividade o WHERE o.Data IS @Data)
                                 ELSE Ordem END,
                    Data = @Data, TipoId = @TipoId, ProjetoId = @ProjetoId, Descricao = @Descricao,
                    DuracaoSegundos = @DuracaoSegundos, CicloId = @CicloId, Registrado = @Registrado,
@@ -274,12 +289,25 @@ public class AtividadeRepositorio(IBanco banco, TimeProvider relogio) : Reposito
             new { limite }).ToList();
     }
 
-    public List<int> ListarIdsDoDia(DateOnly data)
+    public List<int> ListarIdsDoDia(DateOnly? data)
     {
         using var conexao = AbrirConexao();
         return conexao.Query<int>(
-            "SELECT Id FROM Atividade WHERE Data = @data ORDER BY Ordem, Id DESC",
+            "SELECT Id FROM Atividade WHERE Data IS @data ORDER BY Ordem, Id DESC",
             new { data = FormatoBanco.Data(data) }).ToList();
+    }
+
+    public void DefinirData(int id, DateOnly? data)
+    {
+        using var conexao = AbrirConexao();
+        conexao.Execute(
+            """
+            UPDATE Atividade
+               SET Ordem = (SELECT IFNULL(MIN(o.Ordem), 1) - 1 FROM Atividade o WHERE o.Data IS @data),
+                   Data = @data, AlteradoEm = @agora
+             WHERE Id = @id AND Data IS NOT @data
+            """,
+            new { id, data = FormatoBanco.Data(data), agora = AgoraTexto() });
     }
 
     public void Reordenar(IReadOnlyList<int> idsNaNovaOrdem)

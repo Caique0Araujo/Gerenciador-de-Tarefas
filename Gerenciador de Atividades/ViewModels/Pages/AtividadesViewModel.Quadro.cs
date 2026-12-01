@@ -120,13 +120,18 @@ public partial class AtividadesViewModel
     [RelayCommand]
     private void EstaSemana() => SemanaInicio = QuadroKanban.InicioDaSemana(Hoje);
 
-    /// <summary>No quadro por dia, a semana escolhida substitui o período dos filtros.</summary>
+    /// <summary>
+    /// No quadro por dia, a semana escolhida substitui o período dos filtros; as sem data vêm sempre, para a coluna
+    /// "Sem data" (de onde se arrasta para o dia certo, issue #10).
+    /// </summary>
     private void AjustarFiltroDoQuadro(FiltroAtividades filtro)
     {
         if (ModoQuadro && PorDia)
         {
+            filtro.SomenteSemData = false;
             filtro.DataInicio = SemanaInicio;
             filtro.DataFim = SemanaInicio.AddDays(6);
+            filtro.IncluirSemData = true;
         }
     }
 
@@ -251,6 +256,10 @@ public partial class AtividadesViewModel
         {
             nova.Data = data;
         }
+        else if (coluna.SemData)
+        {
+            nova.Data = null;
+        }
 
         if (coluna.Status is StatusAtividade status)
         {
@@ -311,10 +320,12 @@ public partial class AtividadesViewModel
                 return;
             }
 
-            if (coluna.Data is not DateOnly data)
+            if (coluna.Data is null && !coluna.SemData)
             {
                 return;
             }
+
+            var data = coluna.Data; // nulo na coluna "Sem data"
 
             var idAlvo = item.Id;
             if (copiar)
@@ -333,7 +344,7 @@ public partial class AtividadesViewModel
                 }
 
                 idAlvo = _servico.Salvar(copia).Id;
-                _notificacao.Sucesso($"Cópia criada em {FormatoData.DiaEData(data)}.");
+                _notificacao.Sucesso(data is DateOnly dia ? $"Cópia criada em {FormatoData.DiaEData(dia)}." : "Cópia criada sem data.");
             }
             else if (item.Data != data)
             {
