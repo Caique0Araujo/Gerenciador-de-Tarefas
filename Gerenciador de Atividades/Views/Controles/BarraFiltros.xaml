@@ -124,6 +124,14 @@
                     ItemsSource="{Binding OpcoesPeriodo, Mode=OneTime}"
                     SelectedItem="{Binding Periodo}"
                     ToolTip="Período" />
+                <!--  Issue #10: ex.: "Hoje" + sem data  -->
+                <CheckBox
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Center"
+                    Content="+ sem data"
+                    IsChecked="{Binding IncluirSemData}"
+                    ToolTip="Mostrar também as atividades sem data"
+                    Visibility="{Binding PeriodoComDatas, Converter={StaticResource BoolParaVisibilidade}}" />
                 <StackPanel
                     Margin="8,0,0,0"
                     Orientation="Horizontal"
@@ -294,6 +302,11 @@
                                         DisplayMemberPath="Nome"
                                         ItemsSource="{Binding OpcoesPeriodo, Mode=OneTime}"
                                         SelectedItem="{Binding Periodo}" />
+                                    <CheckBox
+                                        Margin="0,6,0,0"
+                                        Content="Incluir as atividades sem data"
+                                        IsChecked="{Binding IncluirSemData}"
+                                        Visibility="{Binding PeriodoComDatas, Converter={StaticResource BoolParaVisibilidade}}" />
                                     <StackPanel
                                         Margin="0,6,0,0"
                                         Orientation="Horizontal"

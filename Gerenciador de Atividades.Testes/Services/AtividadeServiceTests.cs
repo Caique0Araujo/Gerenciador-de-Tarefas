@@ -285,4 +285,15 @@ public class AtividadeServiceTests : IDisposable
         Assert.All(copia.Subtarefas, s => Assert.False(s.Concluida));
         Assert.True(origem.Subtarefas[0].Concluida); // a original não muda
     }
+
+    [Fact]
+    public void Salvar_SemData_EhValido_ERepetirHojeDaDataDeHoje()
+    {
+        var planejada = _servico.Salvar(new Atividade { Data = null, TipoId = _reunioes.Id, CicloId = _cicloAtual, Descricao = "Planejar treinamento" });
+
+        Assert.Null(_servico.Validar(planejada));
+        Assert.Null(_atividades.Obter(planejada.Id)!.Data);
+        Assert.Equal(new DateOnly(2026, 10, 12), _servico.CriarCopiaParaHoje(planejada, out _).Data);
+        Assert.Null(_servico.CriarCopia(planejada, null, out _).Data);
+    }
 }

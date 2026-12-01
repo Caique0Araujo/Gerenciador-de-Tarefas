@@ -25,9 +25,10 @@ public sealed class GrupoAtividades
 
     public int PendenteSegundos => Itens.Where(a => !a.Registrado).Sum(a => a.DuracaoSegundos);
 
-    public DateOnly PrimeiroDia => Itens.Min(a => a.Data);
+    /// <summary>Primeiro dia com data (nulo se todas estiverem sem data).</summary>
+    public DateOnly? PrimeiroDia => Itens.Min(a => a.Data);
 
-    public DateOnly UltimoDia => Itens.Max(a => a.Data);
+    public DateOnly? UltimoDia => Itens.Max(a => a.Data);
 
     /// <summary>Atividade mais recente do grupo (fonte do rótulo, projeto e tipo exibidos).</summary>
     public AtividadeDetalhe MaisRecente => Itens.MaxBy(a => (a.Data, a.Id))!;

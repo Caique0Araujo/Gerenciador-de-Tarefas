@@ -237,7 +237,7 @@ public partial class RegistroPlanilhaConfigViewModel : ObservableObject
     private AtividadeDetalhe? Amostra(IReadOnlyCollection<int> tipoIds) =>
         tipoIds.Count == 0
             ? null
-            : _atividades.Listar(new FiltroAtividades { TipoIds = tipoIds }).FirstOrDefault();
+            : _atividades.Listar(new FiltroAtividades { TipoIds = tipoIds }).FirstOrDefault(a => a.Data is not null); // as sem data vêm primeiro
 
     private void CarregarDestinos()
     {

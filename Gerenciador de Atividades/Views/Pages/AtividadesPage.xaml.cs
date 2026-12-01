@@ -324,7 +324,7 @@ public partial class AtividadesPage : INavigableView<AtividadesViewModel>
         using (visao.DeferRefresh())
         {
             visao.SortDescriptions.Clear();
-            visao.SortDescriptions.Add(new SortDescription(nameof(AtividadeItemViewModel.Data), ListSortDirection.Descending));
+            visao.SortDescriptions.Add(new SortDescription(nameof(AtividadeItemViewModel.DiaParaOrdenar), ListSortDirection.Descending));
             visao.SortDescriptions.Add(new SortDescription(e.Column.SortMemberPath, direcao));
         }
 

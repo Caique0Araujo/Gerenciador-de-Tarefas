@@ -5,7 +5,8 @@ public class Atividade
 {
     public int Id { get; set; }
 
-    public DateOnly Data { get; set; }
+    /// <summary>Dia em que foi (ou será) feita. Nulo = "Sem data": planejada, o dia é escolhido depois (issue #10).</summary>
+    public DateOnly? Data { get; set; }
 
     public int TipoId { get; set; }
 

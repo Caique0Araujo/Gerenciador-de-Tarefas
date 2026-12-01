@@ -11,10 +11,16 @@ public partial class AtividadeItemViewModel(AtividadeDetalhe modelo) : Observabl
 
     public int Id => Modelo.Id;
 
-    public DateOnly Data => Modelo.Data;
+    /// <summary>Dia da atividade; nulo = "Sem data" (issue #10). Também é a chave do agrupamento da lista.</summary>
+    public DateOnly? Data => Modelo.Data;
 
-    /// <summary>"seg, 13/10" (cartões do quadro por status).</summary>
-    public string DataTexto => FormatoData.DiaEData(Modelo.Data);
+    /// <summary>Para ordenar por coluna mantendo o grupo "Sem data" no topo (ordem decrescente de dia).</summary>
+    public DateOnly DiaParaOrdenar => Modelo.Data ?? DateOnly.MaxValue;
+
+    public bool SemData => Modelo.Data is null;
+
+    /// <summary>"seg, 13/10" ou "Sem data" (cartões do quadro por status).</summary>
+    public string DataTexto => Modelo.Data is DateOnly data ? FormatoData.DiaEData(data) : "Sem data";
 
     public string Descricao => Modelo.Descricao;
 

@@ -19,13 +19,16 @@ public interface IAtividadeService
     /// </summary>
     Atividade CriarCopiaParaHoje(Atividade origem, out string? aviso, bool comSubtarefas = false);
 
-    /// <summary>Igual ao <see cref="CriarCopiaParaHoje"/>, mas para outra data (Ctrl+arrastar no quadro por dia).</summary>
-    Atividade CriarCopia(Atividade origem, DateOnly data, out string? aviso, bool comSubtarefas = false);
+    /// <summary>Igual ao <see cref="CriarCopiaParaHoje"/>, mas para outra data (Ctrl+arrastar no quadro por dia; nulo = sem data).</summary>
+    Atividade CriarCopia(Atividade origem, DateOnly? data, out string? aviso, bool comSubtarefas = false);
 
     /// <summary>
     /// Valida, aplica as regras (projeto × tipo, data de registro, registrar conclui) e grava. Retorna a atividade salva.
     /// </summary>
     Atividade Salvar(Atividade atividade);
+
+    /// <summary>Muda só a data da atividade (nulo = sem data).</summary>
+    void DefinirData(int id, DateOnly? data);
 }
 
 public class AtividadeService(
@@ -60,7 +63,7 @@ public class AtividadeService(
     public Atividade CriarCopiaParaHoje(Atividade origem, out string? aviso, bool comSubtarefas = false) =>
         CriarCopia(origem, DateOnly.FromDateTime(Agora), out aviso, comSubtarefas);
 
-    public Atividade CriarCopia(Atividade origem, DateOnly data, out string? aviso, bool comSubtarefas = false)
+    public Atividade CriarCopia(Atividade origem, DateOnly? data, out string? aviso, bool comSubtarefas = false)
     {
         aviso = null;
         var copia = CriarNova();
@@ -135,6 +138,8 @@ public class AtividadeService(
 
         return atividade.CicloId <= 0 ? "Escolha o ciclo." : null;
     }
+
+    public void DefinirData(int id, DateOnly? data) => atividades.DefinirData(id, data);
 
     public Atividade Salvar(Atividade atividade)
     {

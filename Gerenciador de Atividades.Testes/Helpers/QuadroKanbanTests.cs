@@ -5,7 +5,7 @@ namespace Gerenciador_de_Atividades.Testes.Helpers;
 
 public class QuadroKanbanTests
 {
-    private sealed record Item(int Id, DateOnly Data, StatusAtividade Status);
+    private sealed record Item(int Id, DateOnly? Data, StatusAtividade Status);
 
     private static readonly DateOnly Quinta = new(2026, 10, 15);
     private static readonly HashSet<DayOfWeek> SegASex =
@@ -126,5 +126,35 @@ public class QuadroKanbanTests
     public void OrdemAoSoltar_ColunaSemOutrosCartoes_RetornaNulo()
     {
         Assert.Null(QuadroKanban.OrdemAoSoltar([9], visiveis: [], id: 9, indice: 0));
+    }
+
+    [Fact]
+    public void PorDia_SemData_GanhaColunaSemDataNoInicio_QueAceitaSoltar()
+    {
+        var segunda = QuadroKanban.InicioDaSemana(Quinta);
+        var colunas = PorDia(segunda, SegASex,
+            new Item(1, null, StatusAtividade.AFazer),
+            new Item(2, Quinta, StatusAtividade.AFazer),
+            new Item(3, null, StatusAtividade.Concluida));
+
+        var semData = colunas[0];
+        Assert.True(semData.SemData);
+        Assert.True(semData.AceitaSoltar);
+        Assert.Null(semData.Data);
+        Assert.Equal([1, 3], semData.Itens.Select(i => i.Id));
+        Assert.Equal(6, colunas.Count); // Sem data + 5 dias úteis
+        Assert.Equal([2], colunas.Single(c => c.Data == Quinta).Itens.Select(i => i.Id));
+
+        // Sem atividades sem data, a coluna não aparece.
+        Assert.DoesNotContain(PorDia(segunda, SegASex, new Item(2, Quinta, StatusAtividade.AFazer)), c => c.SemData);
+    }
+
+    [Fact]
+    public void PorStatus_ConcluidaSemData_ContinuaVisivel()
+    {
+        var colunas = PorStatus(new Item(1, null, StatusAtividade.Concluida), new Item(2, null, StatusAtividade.AFazer));
+
+        Assert.Equal([1], colunas.Single(c => c.Status == StatusAtividade.Concluida).Itens.Select(i => i.Id));
+        Assert.Equal([2], colunas.Single(c => c.Status == StatusAtividade.AFazer).Itens.Select(i => i.Id));
     }
 }

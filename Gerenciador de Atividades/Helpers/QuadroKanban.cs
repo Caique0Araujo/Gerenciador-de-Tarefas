@@ -12,8 +12,11 @@ public sealed record ColunaKanban<T>(
     bool EhHoje,
     IReadOnlyList<T> Itens)
 {
+    /// <summary>Coluna "Sem data" do quadro por dia (issue #10): soltar nela tira a data.</summary>
+    public bool SemData { get; init; }
+
     /// <summary>Coluna que aceita soltar cartões (a coluna extra de fim de semana não tem uma data só).</summary>
-    public bool AceitaSoltar => Status is not null || Data is not null;
+    public bool AceitaSoltar => Status is not null || Data is not null || SemData;
 }
 
 /// <summary>
@@ -32,12 +35,12 @@ public static class QuadroKanban
 
     /// <summary>
     /// Colunas A fazer · Executando · Concluída. A coluna Concluída mostra só as atividades da semana de
-    /// <paramref name="hoje"/> (seg–dom); as outras mostram tudo o que veio.
+    /// <paramref name="hoje"/> (seg–dom) e as sem data; as outras mostram tudo o que veio.
     /// </summary>
     public static IReadOnlyList<ColunaKanban<T>> PorStatus<T>(
         IEnumerable<T> itens,
         Func<T, StatusAtividade> status,
-        Func<T, DateOnly> data,
+        Func<T, DateOnly?> data,
         DateOnly hoje)
     {
         var lista = itens.ToList();
@@ -49,7 +52,7 @@ public static class QuadroKanban
             var daColuna = lista.Where(i => status(i) == s);
             if (s == StatusAtividade.Concluida)
             {
-                daColuna = daColuna.Where(i => data(i) >= inicio && data(i) <= fim);
+                daColuna = daColuna.Where(i => data(i) is not DateOnly d || (d >= inicio && d <= fim));
             }
 
             return new ColunaKanban<T>(
@@ -66,28 +69,39 @@ public static class QuadroKanban
     /// <summary>
     /// Uma coluna por dia útil da semana que começa em <paramref name="inicioSemana"/> (segunda). Atividades em dias
     /// não úteis dessa semana vão para uma coluna extra "Fim de semana" (ou "Outros dias"), que só aparece se houver.
+    /// As sem data vão para a coluna "Sem data", à esquerda, que também só aparece se houver (issue #10).
     /// Atividades fora da semana são ignoradas.
     /// </summary>
     public static IReadOnlyList<ColunaKanban<T>> PorDia<T>(
         IEnumerable<T> itens,
-        Func<T, DateOnly> data,
+        Func<T, DateOnly?> dataOuNula,
         DateOnly inicioSemana,
         IReadOnlySet<DayOfWeek> diasUteis,
         DateOnly hoje)
     {
-        var lista = itens.ToList();
+        var todos = itens.ToList();
+        var semData = todos.Where(i => dataOuNula(i) is null).ToList();
+        var lista = todos.Except(semData).ToList();
+        DateOnly data(T item) => dataOuNula(item)!.Value;
+
         var dias = Enumerable.Range(0, 7).Select(inicioSemana.AddDays).ToList();
         var uteis = diasUteis.Count == 0 ? dias.Take(5).ToList() : dias.Where(d => diasUteis.Contains(d.DayOfWeek)).ToList();
         var naoUteis = dias.Except(uteis).ToHashSet();
 
-        var colunas = uteis.Select(dia => new ColunaKanban<T>(
+        var colunas = new List<ColunaKanban<T>>();
+        if (semData.Count > 0)
+        {
+            colunas.Add(new ColunaKanban<T>("dia:semdata", "Sem data", "arraste para um dia", null, null, false, semData) { SemData = true });
+        }
+
+        colunas.AddRange(uteis.Select(dia => new ColunaKanban<T>(
             $"dia:{dia:yyyy-MM-dd}",
             FormatoData.DiaEData(dia),
             dia == hoje ? "hoje" : null,
             null,
             dia,
             dia == hoje,
-            lista.Where(i => data(i) == dia).ToList())).ToList();
+            lista.Where(i => data(i) == dia).ToList())));
 
         var extras = lista.Where(i => naoUteis.Contains(data(i))).ToList();
         if (extras.Count > 0)

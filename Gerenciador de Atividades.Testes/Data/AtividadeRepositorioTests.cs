@@ -446,4 +446,66 @@ public class AtividadeRepositorioTests : IDisposable
         _repo.DefinirObservacoes(a.Id, "   ");
         Assert.Null(_repo.Obter(a.Id)!.Observacoes);
     }
+
+    private Atividade NovaSemData(string descricao)
+    {
+        var atividade = new Atividade { Data = null, TipoId = _reunioes, Descricao = descricao, CicloId = _cicloAtual };
+        _repo.Inserir(atividade);
+        return atividade;
+    }
+
+    [Fact]
+    public void SemData_GravaNulo_EApareceAntesDosDias()
+    {
+        Nova("Ontem", data: new DateOnly(2026, 10, 11));
+        Nova("Hoje");
+        var planejada = NovaSemData("Planejada");
+
+        Assert.Null(_repo.Obter(planejada.Id)!.Data);
+        Assert.Equal(["Planejada", "Hoje", "Ontem"], _repo.Listar(new FiltroAtividades()).Select(a => a.Descricao));
+    }
+
+    [Fact]
+    public void Filtro_SemData_SoAsSemData_OuJuntoComOPeriodo()
+    {
+        Nova("Ontem", data: new DateOnly(2026, 10, 11));
+        Nova("Hoje");
+        NovaSemData("Planejada");
+        var hoje = new DateOnly(2026, 10, 12);
+
+        Assert.Equal(["Planejada"], _repo.Listar(new FiltroAtividades { SomenteSemData = true }).Select(a => a.Descricao));
+        Assert.Equal(["Hoje"], _repo.Listar(new FiltroAtividades { DataInicio = hoje, DataFim = hoje }).Select(a => a.Descricao));
+        Assert.Equal(
+            ["Planejada", "Hoje"],
+            _repo.Listar(new FiltroAtividades { DataInicio = hoje, DataFim = hoje, IncluirSemData = true }).Select(a => a.Descricao));
+
+        // O "ou sem data" não pode escapar dos outros filtros (aqui, o texto).
+        Assert.Empty(_repo.Listar(new FiltroAtividades { DataInicio = hoje, DataFim = hoje, IncluirSemData = true, Texto = "Ontem" }));
+    }
+
+    [Fact]
+    public void SemData_OrdemManualProprios_EDefinirDataLevaParaOTopoDoDia()
+    {
+        var hoje = new DateOnly(2026, 10, 12);
+        var a = NovaSemData("A");
+        var b = NovaSemData("B");
+        var doDia = Nova("Do dia");
+
+        Assert.Equal([b.Id, a.Id], _repo.ListarIdsDoDia(null)); // nova entra no topo das sem data
+        Assert.Equal([doDia.Id], _repo.ListarIdsDoDia(hoje));
+
+        _repo.DefinirData(a.Id, hoje);
+        Assert.Equal(hoje, _repo.Obter(a.Id)!.Data);
+        Assert.Equal([a.Id, doDia.Id], _repo.ListarIdsDoDia(hoje));
+
+        _repo.DefinirData(doDia.Id, null);
+        Assert.Null(_repo.Obter(doDia.Id)!.Data);
+        Assert.Equal([doDia.Id, b.Id], _repo.ListarIdsDoDia(null));
+
+        // Editar pelo painel (Atualizar) também move entre "sem data" e um dia.
+        var atual = _repo.Obter(b.Id)!;
+        atual.Data = hoje;
+        _repo.Atualizar(atual);
+        Assert.Equal(b.Id, _repo.ListarIdsDoDia(hoje)[0]);
+    }
 }

@@ -128,7 +128,15 @@ public partial class FiltrosViewModel : ObservableObject
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PeriodoPersonalizado))]
+    [NotifyPropertyChangedFor(nameof(PeriodoComDatas))]
     private OpcaoPeriodo _periodo;
+
+    /// <summary>Com um período de datas, traz também as atividades sem data (ex.: "sem data e hoje", issue #10).</summary>
+    [ObservableProperty]
+    private bool _incluirSemData;
+
+    /// <summary>O período escolhido é um intervalo de datas (onde "+ sem data" faz sentido).</summary>
+    public bool PeriodoComDatas => Periodo.Valor is not (TipoPeriodo.Todos or TipoPeriodo.SemData);
 
     [ObservableProperty]
     private DateTime? _dataInicio;
@@ -331,6 +339,8 @@ public partial class FiltrosViewModel : ObservableObject
             CicloId = Ciclo?.Id,
             DataInicio = inicio,
             DataFim = fim,
+            SomenteSemData = Periodo.Valor == TipoPeriodo.SemData,
+            IncluirSemData = IncluirSemData && PeriodoComDatas,
             TipoIds = OpcoesTipo.Where(o => o.Selecionado && o.Id is not null).Select(o => o.Id!.Value).ToList(),
             ProjetoIds = OpcoesProjeto.Where(o => o.Selecionado && o.Id is not null).Select(o => o.Id!.Value).ToList(),
             IncluirGeral = OpcoesProjeto.Any(o => o.Selecionado && o.Id is null),
@@ -355,6 +365,7 @@ public partial class FiltrosViewModel : ObservableObject
             Periodo = OpcoesPeriodo[0];
             DataInicio = null;
             DataFim = null;
+            IncluirSemData = false;
             Registrado = OpcoesRegistrado[0];
             Ciclo = OpcoesCiclo.FirstOrDefault(o => o.Id == _idCicloAtual) ?? OpcoesCiclo.FirstOrDefault();
             foreach (var opcao in OpcoesProjeto.Concat(OpcoesTipo).Concat(OpcoesStatus))
@@ -385,6 +396,7 @@ public partial class FiltrosViewModel : ObservableObject
             Periodo = OpcoesPeriodo.First(p => p.Valor == origem.Periodo.Valor);
             DataInicio = origem.DataInicio;
             DataFim = origem.DataFim;
+            IncluirSemData = origem.IncluirSemData;
             Registrado = OpcoesRegistrado.First(o => o.Valor == origem.Registrado.Valor);
             Texto = texto ?? origem.Texto;
 
@@ -463,6 +475,14 @@ public partial class FiltrosViewModel : ObservableObject
     partial void OnCicloChanged(OpcaoCiclo? value) => Notificar();
 
     partial void OnRegistradoChanged(OpcaoRegistrado value) => Notificar();
+
+    partial void OnIncluirSemDataChanged(bool value)
+    {
+        if (PeriodoComDatas)
+        {
+            Notificar();
+        }
+    }
 
     private void NotificarSePersonalizado()
     {
@@ -547,6 +567,11 @@ public partial class FiltrosViewModel : ObservableObject
             var texto = Periodo.Valor == TipoPeriodo.Personalizado
                 ? $"Período: {DataInicio:dd/MM} a {DataFim:dd/MM}"
                 : $"Período: {Periodo.Nome}";
+            if (IncluirSemData && PeriodoComDatas)
+            {
+                texto += " + sem data";
+            }
+
             Chips.Add(new ChipFiltro(texto, new RelayCommand(() => Periodo = OpcoesPeriodo[0])));
         }
 

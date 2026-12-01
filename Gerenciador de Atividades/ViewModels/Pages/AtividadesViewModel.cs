@@ -749,6 +749,13 @@ public partial class AtividadesViewModel : ViewModelBase
                 return;
             }
 
+            if (atual.Data is null)
+            {
+                // A coluna de referência da planilha costuma ser a {Data}: sem ela, a próxima linha vazia sairia errada.
+                _notificacao.Aviso("Esta atividade está sem data. Escolha o dia antes de registrar na planilha.");
+                return;
+            }
+
             if (atual.DuracaoSegundos == 0 && !await _dialogos.ConfirmarAsync(
                     "Tempo zerado",
                     "Esta atividade está com o tempo zerado. Registrar na planilha mesmo assim?",
@@ -964,7 +971,7 @@ public partial class AtividadesViewModel : ViewModelBase
             .AppendLine(Linha("Nesta listagem", nestaLista.Count, nestaLista.Sum(i => i.DuracaoSegundos)))
             .AppendLine(Linha("Em todos os ciclos", todas.Count, todas.Sum(a => a.DuracaoSegundos)));
 
-        if (todas.Count > 0)
+        if (todas.Any(a => a.Data is not null)) // Min/Max ignoram as sem data
         {
             mensagem.Append($"Primeiro lançamento: {todas.Min(a => a.Data):dd/MM/yyyy} · último: {todas.Max(a => a.Data):dd/MM/yyyy}");
         }

@@ -318,7 +318,7 @@ public static partial class MapeamentoPlanilha
         {
             ["Agora"] = new DateTime(agora.Year, agora.Month, agora.Day, agora.Hour, agora.Minute, agora.Second),
             ["Data"] = a.Data,
-            ["DiaSemana"] = FormatoData.DiaSemanaCurto(a.Data),
+            ["DiaSemana"] = a.Data is DateOnly dia ? FormatoData.DiaSemanaCurto(dia) : string.Empty,
             ["Tipo"] = a.TipoNome,
             ["Projeto"] = a.ProjetoNome ?? string.Empty,
             ["ProjetoSigla"] = a.ProjetoSigla ?? string.Empty,

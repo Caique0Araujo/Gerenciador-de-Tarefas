@@ -186,7 +186,33 @@
                         </Grid.ColumnDefinitions>
                         <StackPanel>
                             <TextBlock Style="{StaticResource RotuloCampo}" Text="Data" />
-                            <DatePicker SelectedDate="{Binding Data}" />
+                            <!--  Data opcional (issue #10): vazia = "Sem data", o dia é escolhido depois  -->
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <DatePicker
+                                    AutomationProperties.Name="Data"
+                                    SelectedDate="{Binding Data}"
+                                    ToolTip="Opcional: deixe sem data para planejar e escolher o dia depois" />
+                                <ui:Button
+                                    Grid.Column="1"
+                                    Margin="4,0,0,0"
+                                    Appearance="Transparent"
+                                    AutomationProperties.Name="Sem data"
+                                    Command="{Binding TirarDataCommand}"
+                                    Icon="{ui:SymbolIcon CalendarCancel24}"
+                                    ToolTip="Sem data: planejar agora e escolher o dia depois"
+                                    Visibility="{Binding TemData, Converter={StaticResource BoolParaVisibilidade}}" />
+                            </Grid>
+                            <TextBlock
+                                Margin="0,4,0,0"
+                                FontSize="12"
+                                Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                Text="Sem data: escolha o dia depois."
+                                TextWrapping="Wrap"
+                                Visibility="{Binding TemData, Converter={StaticResource BoolInvertidoParaVisibilidade}}" />
                         </StackPanel>
                         <StackPanel Grid.Column="2">
                             <TextBlock Style="{StaticResource RotuloCampo}" Text="Ciclo" />
