@@ -259,7 +259,7 @@
                             ToolTip="Adicionar subtarefa (Enter)" />
                     </Grid>
 
-                    <TextBlock Style="{StaticResource RotuloCampo}" Text="Observações" />
+                    <TextBlock Style="{StaticResource RotuloCampo}" Text="Anotações" />
                     <ui:TextBox
                         MinHeight="80"
                         VerticalContentAlignment="Top"

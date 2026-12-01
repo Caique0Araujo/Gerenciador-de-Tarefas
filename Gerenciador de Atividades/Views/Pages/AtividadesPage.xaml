@@ -372,13 +372,46 @@
             </ui:DataGrid.GroupStyle>
 
             <ui:DataGrid.Columns>
-                <DataGridTemplateColumn Width="52" CanUserSort="False">
+                <DataGridTemplateColumn Width="84" CanUserSort="False">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate DataType="{x:Type vm:AtividadeItemViewModel}">
+                            <StackPanel Margin="-8,0,0,0" Orientation="Horizontal">
+                            <!--  Seta da hierarquia: abre as subtarefas e as anotações embaixo da linha (tarefa 44; Espaço).
+                                  UpdateSourceTrigger explícito: sem ele, o DataGrid só grava ao terminar a edição da linha.  -->
+                            <ToggleButton
+                                Width="28"
+                                MinWidth="0"
+                                MinHeight="0"
+                                Height="30"
+                                Padding="0"
+                                AutomationProperties.Name="Expandir subtarefas e anotações"
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Focusable="False"
+                                IsChecked="{Binding Expandida, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                ToolTip="Mostrar/ocultar subtarefas e anotações (Espaço)">
+                                <ui:SymbolIcon FontSize="16">
+                                    <ui:SymbolIcon.Style>
+                                        <Style TargetType="ui:SymbolIcon">
+                                            <Setter Property="Symbol" Value="ChevronRight24" />
+                                            <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
+                                            <Style.Triggers>
+                                                <!--  Sem subtarefas nem anotações: seta apagada (ainda abre, para escrever uma anotação)  -->
+                                                <DataTrigger Binding="{Binding TemDetalhes}" Value="False">
+                                                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorDisabledBrush}" />
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Expandida}" Value="True">
+                                                    <Setter Property="Symbol" Value="ChevronDown24" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ui:SymbolIcon.Style>
+                                </ui:SymbolIcon>
+                            </ToggleButton>
                             <ui:Button
                                 Width="30"
                                 Height="30"
-                                Margin="-8,0,0,0"
                                 Padding="0"
                                 Appearance="Transparent"
                                 Command="{Binding DataContext.ViewModel.AlternarCronometroCommand, RelativeSource={RelativeSource AncestorType=Page}}"
@@ -401,6 +434,7 @@
                                     </ui:SymbolIcon.Style>
                                 </ui:SymbolIcon>
                             </ui:Button>
+                            </StackPanel>
                         </DataTemplate>
                     </DataGridTemplateColumn.CellTemplate>
                 </DataGridTemplateColumn>
@@ -440,37 +474,11 @@
                         <DataTemplate DataType="{x:Type vm:AtividadeItemViewModel}">
                             <Grid>
                                 <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <!--  Expandir: passo a passo e observações (tarefa 44; Espaço na grade)  -->
-                                <ToggleButton
-                                    Width="24"
-                                    Height="24"
-                                    Margin="-6,0,4,0"
-                                    Padding="0"
-                                    Background="Transparent"
-                                    BorderThickness="0"
-                                    Focusable="False"
-                                    IsChecked="{Binding Expandida}"
-                                    ToolTip="Expandir/recolher subtarefas e observações (Espaço)"
-                                    Visibility="{Binding TemDetalhes, Converter={StaticResource BoolParaVisibilidade}}">
-                                    <ui:SymbolIcon FontSize="12" Foreground="{DynamicResource TextFillColorSecondaryBrush}">
-                                        <ui:SymbolIcon.Style>
-                                            <Style TargetType="ui:SymbolIcon">
-                                                <Setter Property="Symbol" Value="ChevronRight24" />
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding Expandida}" Value="True">
-                                                        <Setter Property="Symbol" Value="ChevronDown24" />
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </ui:SymbolIcon.Style>
-                                    </ui:SymbolIcon>
-                                </ToggleButton>
-                                <TextBlock Grid.Column="1" Text="{Binding Descricao}" ToolTip="{Binding Descricao}">
+                                <TextBlock Text="{Binding Descricao}" ToolTip="{Binding Descricao}">
                                     <TextBlock.Style>
                                         <Style BasedOn="{StaticResource CelulaTexto}" TargetType="TextBlock">
                                             <Style.Triggers>
@@ -482,7 +490,7 @@
                                     </TextBlock.Style>
                                 </TextBlock>
                                 <Border
-                                    Grid.Column="2"
+                                    Grid.Column="1"
                                     Margin="6,0,0,0"
                                     Padding="6,1"
                                     VerticalAlignment="Center"
@@ -503,7 +511,7 @@
                                     </StackPanel>
                                 </Border>
                                 <Border
-                                    Grid.Column="3"
+                                    Grid.Column="2"
                                     Margin="4,0,0,0"
                                     Style="{StaticResource AreaBotaoCopiar}">
                                     <ui:Button
@@ -683,7 +691,7 @@
 
                 <DataGridTemplateColumn
                     Width="120"
-                    Header="Observações"
+                    Header="Anotações"
                     HeaderStyle="{StaticResource CabecalhoCentro}">
                     <DataGridTemplateColumn.CellTemplate>
                         <DataTemplate DataType="{x:Type vm:AtividadeItemViewModel}">
@@ -699,34 +707,62 @@
                 </DataGridTemplateColumn>
             </ui:DataGrid.Columns>
 
-            <!--  Linha expandida: passo a passo (marcar grava na hora) e observações (tarefa 44)  -->
+            <!--  Linha expandida (seta): hierarquia com as subtarefas (marcar grava na hora) e as anotações (tarefa 44)  -->
             <ui:DataGrid.RowDetailsTemplate>
                 <DataTemplate DataType="{x:Type vm:AtividadeItemViewModel}">
-                    <StackPanel Margin="292,0,16,10" Visibility="{Binding Expandida, Converter={StaticResource BoolParaVisibilidade}}">
-                        <ItemsControl
-                            x:Name="ListaSubtarefas"
-                            ItemsSource="{Binding Subtarefas}"
-                            Visibility="{Binding TemSubtarefas, Converter={StaticResource BoolParaVisibilidade}}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate DataType="{x:Type models:Subtarefa}">
-                                    <CheckBox
-                                        MinHeight="28"
-                                        Command="{Binding DataContext.ViewModel.SalvarSubtarefasCommand, RelativeSource={RelativeSource AncestorType=Page}}"
-                                        CommandParameter="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                        Focusable="False"
-                                        IsChecked="{Binding Concluida}">
-                                        <TextBlock Text="{Binding Texto}" TextWrapping="Wrap" />
-                                    </CheckBox>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                        <TextBlock
-                            Margin="0,6,0,0"
-                            Foreground="{DynamicResource TextFillColorSecondaryBrush}"
-                            Text="{Binding Observacoes}"
-                            TextWrapping="Wrap"
-                            Visibility="{Binding TemObservacoes, Converter={StaticResource BoolParaVisibilidade}}" />
-                    </StackPanel>
+                    <!--  Linha vertical saindo da seta, como numa árvore  -->
+                    <Border
+                        Margin="13,0,16,10"
+                        Padding="20,2,0,4"
+                        BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}"
+                        BorderThickness="2,0,0,0"
+                        Visibility="{Binding Expandida, Converter={StaticResource BoolParaVisibilidade}}">
+                        <StackPanel MaxWidth="900" HorizontalAlignment="Left">
+                            <StackPanel Visibility="{Binding TemSubtarefas, Converter={StaticResource BoolParaVisibilidade}}">
+                                <TextBlock
+                                    Margin="0,0,0,2"
+                                    FontSize="12"
+                                    FontWeight="SemiBold"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}">
+                                    <Run Text="Subtarefas" />
+                                    <Run Text="{Binding ResumoSubtarefas, Mode=OneWay}" />
+                                </TextBlock>
+                                <ItemsControl ItemsSource="{Binding Subtarefas}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type models:Subtarefa}">
+                                            <CheckBox
+                                                MinHeight="30"
+                                                Command="{Binding DataContext.ViewModel.SalvarSubtarefasCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                                CommandParameter="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                Focusable="False"
+                                                IsChecked="{Binding Concluida, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                                                <TextBlock Text="{Binding Texto}" TextWrapping="Wrap" />
+                                            </CheckBox>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                            <StackPanel Margin="0,8,0,0">
+                                <TextBlock
+                                    Margin="0,0,0,4"
+                                    FontSize="12"
+                                    FontWeight="SemiBold"
+                                    Foreground="{DynamicResource TextFillColorSecondaryBrush}"
+                                    Text="Anotações" />
+                                <!--  Editável aqui mesmo: grava a cada alteração (AoEditarAnotacoes no code-behind)  -->
+                                <ui:TextBox
+                                    MinWidth="400"
+                                    MinHeight="60"
+                                    VerticalContentAlignment="Top"
+                                    AcceptsReturn="True"
+                                    AutomationProperties.Name="Anotações da atividade"
+                                    PlaceholderText="Escreva uma anotação…"
+                                    Text="{Binding AnotacoesEditadas, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                    TextChanged="AoEditarAnotacoes"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
                 </DataTemplate>
             </ui:DataGrid.RowDetailsTemplate>
         </ui:DataGrid>

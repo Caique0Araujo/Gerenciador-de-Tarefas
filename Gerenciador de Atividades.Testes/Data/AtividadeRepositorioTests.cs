@@ -440,5 +440,10 @@ public class AtividadeRepositorioTests : IDisposable
 
         _repo.DefinirSubtarefas(a.Id, []);
         Assert.Empty(_repo.Obter(a.Id)!.Subtarefas);
+
+        _repo.DefinirObservacoes(a.Id, "Avisar o time");
+        Assert.Equal("Avisar o time", _repo.Obter(a.Id)!.Observacoes);
+        _repo.DefinirObservacoes(a.Id, "   ");
+        Assert.Null(_repo.Obter(a.Id)!.Observacoes);
     }
 }

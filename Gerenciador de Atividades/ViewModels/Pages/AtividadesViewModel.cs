@@ -677,10 +677,24 @@ public partial class AtividadesViewModel : ViewModelBase
         item.AtualizarSubtarefas();
     }
 
-    /// <summary>Espaço na grade: expande/recolhe a linha (passo a passo e observações).</summary>
+    /// <summary>Anotações digitadas na linha expandida: grava a cada alteração (sem abrir a edição).</summary>
+    public void SalvarAnotacoes(AtividadeItemViewModel item)
+    {
+        var texto = string.IsNullOrWhiteSpace(item.AnotacoesEditadas) ? null : item.AnotacoesEditadas;
+        if (texto == item.Modelo.Observacoes)
+        {
+            return;
+        }
+
+        _atividades.DefinirObservacoes(item.Id, texto);
+        item.Modelo.Observacoes = texto;
+        item.AtualizarAnotacoes();
+    }
+
+    /// <summary>Espaço na grade: expande/recolhe a linha (subtarefas e anotações).</summary>
     public void AlternarExpansaoSelecionada()
     {
-        if (Selecionada is { TemDetalhes: true } item)
+        if (Selecionada is { } item)
         {
             item.Expandida = !item.Expandida;
         }

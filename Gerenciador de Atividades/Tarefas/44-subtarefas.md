@@ -27,3 +27,14 @@ poder expandir a atividade na lista para ver o passo a passo e as anotações.
 - [ ] Atividade sem subtarefas funciona e aparece como antes.
 - [ ] Criar/editar subtarefas no painel e salvar; marcar uma na linha expandida grava na hora e atualiza o "2/5".
 - [ ] Copiar uma atividade com subtarefas pergunta se elas vão junto; Cancelar não cria nada.
+
+## Notas
+- 30/11/2026 – Ajuste após o primeiro teste do usuário:
+  - A seta ficava espremida dentro da Descrição e **não expandia nada**. O DataGrid põe os bindings da linha num
+    `BindingGroup` e só grava ao terminar a edição da linha (que nunca acontece numa grade só leitura). Correção:
+    `UpdateSourceTrigger=PropertyChanged` explícito em `Expandida` e `Concluida`, como já era no "Registrado".
+  - A seta foi para a ponta esquerda de **todas** as linhas (antes do ▶) e abre uma hierarquia com linha vertical:
+    "Subtarefas 2/3" e "Anotações". Sem subtarefas nem anotações, a seta fica apagada.
+  - **Anotações editáveis na própria lista**, gravando a cada alteração (`DefinirObservacoes`). Enquanto se digita nelas,
+    os atalhos da grade (Espaço, Enter, Del, Ctrl+D/R/T) e o duplo clique ficam desligados.
+  - O campo Observações passou a se chamar **Anotações** na interface (painel e cabeçalho da coluna).
