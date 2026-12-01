@@ -116,7 +116,7 @@ public class DialogoService(IContentDialogService dialogos) : IDialogoService
         ("Ctrl+Enter", "Concluir a selecionada (pausa o cronômetro se estiver nela)"),
         ("Alt+↑ / Alt+↓", "Mover a atividade para cima/baixo no dia"),
         ("Alt+S", "Mudar o status da selecionada (ou clique na etiqueta de status)"),
-        ("Espaço", "Expandir/recolher subtarefas e observações da selecionada"),
+        ("Espaço", "Mostrar/ocultar subtarefas e anotações da selecionada"),
         ("Ctrl+L", "Alternar entre lista e quadro Kanban"),
         ("Setas (quadro)", "Andar entre os cartões"),
         ("Alt+← / Alt+→ (quadro)", "Levar o cartão para a coluna ao lado"),

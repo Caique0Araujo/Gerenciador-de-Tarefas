@@ -48,8 +48,8 @@ Prioridades, nesta ordem:
 | `CicloId` | int | sim | FK para `Ciclo`. Padrão: o ciclo atual; pode ser trocado no formulário. |
 | `Registrado` | bool | sim | Padrão `false`. |
 | `DataRegistro` | datetime | não | Preenchido automaticamente ao marcar como registrado. |
-| `Observacoes` | texto longo | não | Observações adicionais (as "anotações"; aparecem na linha expandida da lista). |
-| `Subtarefas` | JSON | não | Passo a passo opcional (tarefa 44): `[{"Texto","Concluida"}]`. Não muda o status. Na lista: progresso "2/5" e linha expansível (seta ou Espaço) com as subtarefas clicáveis e as observações; no quadro: progresso com a lista no tooltip. |
+| `Observacoes` | texto longo | não | As **Anotações** da atividade (rótulo na interface). Editáveis no painel ou direto na linha expandida da lista, gravando enquanto digita. |
+| `Subtarefas` | JSON | não | Passo a passo opcional (tarefa 44): `[{"Texto","Concluida"}]`. Não muda o status. Na lista: progresso "2/5" e uma **seta na ponta esquerda de cada linha** (ou Espaço) que abre embaixo a hierarquia com as subtarefas (marcar grava na hora) e as anotações editáveis; sem subtarefas nem anotações a seta fica apagada. No quadro: progresso com a lista no tooltip. |
 | `TempoPrevistoSegundos` | int | não | Estimativa opcional, **só referência** (sem avisos nem destaque ao estourar). Copiada pelo "Repetir hoje". |
 | `Status` | int | sim | 0 = A fazer, 1 = Executando, 2 = Concluída. Nova sem tempo → A fazer; com tempo → Concluída; iniciar o cronômetro → Executando (pausar não muda). Marcar como registrada → Concluída (desmarcar não muda). Na grade, clicar na etiqueta abre a lista de status (Alt+S). |
 | `Ordem` | int | sim | Ordem manual dentro do dia (prioridade), interna. Nova atividade entra no topo do dia; Alt+↑/↓ reordena. |
@@ -271,7 +271,7 @@ Tela **"Relatórios"** (aba própria), respeitando os mesmos filtros da listagem
   | `Ctrl+Enter` | Concluir a selecionada (pausa e soma o cronômetro, se estiver nela) |
   | `Alt+↑` / `Alt+↓` | Mover a atividade para cima/baixo dentro do dia (ordem manual) |
   | `Alt+S` | Abrir a lista de status da atividade selecionada |
-  | `Espaço` | Expandir/recolher subtarefas e observações da selecionada |
+  | `Espaço` | Mostrar/ocultar subtarefas e anotações da selecionada |
   | `Ctrl+L` | Alternar entre lista e quadro Kanban |
   | `Ctrl+Shift+F` | Abrir o painel de filtros |
   | Setas / `Alt+←` `Alt+→` (quadro) | Andar entre os cartões / levar o cartão para a coluna ao lado |

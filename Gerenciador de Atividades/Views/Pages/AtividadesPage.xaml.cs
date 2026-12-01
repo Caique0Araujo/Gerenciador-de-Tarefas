@@ -160,9 +160,20 @@ public partial class AtividadesPage : INavigableView<AtividadesViewModel>
 
     private void AoClicarDuasVezes(object sender, MouseButtonEventArgs e)
     {
-        if (e.OriginalSource is DependencyObject origem && EncontrarAncestral<DataGridRow>(origem) is { Item: AtividadeItemViewModel item })
+        if (e.OriginalSource is DependencyObject origem
+            && EncontrarAncestral<System.Windows.Controls.Primitives.TextBoxBase>(origem) is null // duplo clique nas anotações seleciona a palavra
+            && EncontrarAncestral<DataGridRow>(origem) is { Item: AtividadeItemViewModel item })
         {
             ViewModel.EditarCommand.Execute(item);
+        }
+    }
+
+    /// <summary>Anotações digitadas na linha expandida (tarefa 44): grava na hora.</summary>
+    private void AoEditarAnotacoes(object sender, TextChangedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: AtividadeItemViewModel item })
+        {
+            ViewModel.SalvarAnotacoes(item);
         }
     }
 
@@ -170,6 +181,19 @@ public partial class AtividadesPage : INavigableView<AtividadesViewModel>
     {
         // Com Alt, a tecla real vem em SystemKey.
         var tecla = e.Key == Key.System ? e.SystemKey : e.Key;
+
+        // Digitando nas anotações da linha expandida: as teclas são do texto, não atalhos da grade.
+        if (e.OriginalSource is DependencyObject origemTecla
+            && EncontrarAncestral<System.Windows.Controls.Primitives.TextBoxBase>(origemTecla) is not null)
+        {
+            // Ctrl+D/R/T são KeyBindings da grade e disparariam ao subir o evento.
+            if (Keyboard.Modifiers == ModifierKeys.Control && tecla is Key.D or Key.R or Key.T)
+            {
+                e.Handled = true;
+            }
+
+            return;
+        }
 
         if (tecla == Key.S && Keyboard.Modifiers == ModifierKeys.Alt)
         {

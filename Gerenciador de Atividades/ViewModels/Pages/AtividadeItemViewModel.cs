@@ -75,8 +75,20 @@ public partial class AtividadeItemViewModel(AtividadeDetalhe modelo) : Observabl
     /// <summary>Lista para o tooltip do quadro: "☑ Passo 1" / "☐ Passo 2", uma por linha.</summary>
     public string DicaSubtarefas => string.Join(Environment.NewLine, Modelo.Subtarefas.Select(s => (s.Concluida ? "☑ " : "☐ ") + s.Texto));
 
-    /// <summary>Tem algo para mostrar ao expandir a linha (subtarefas ou observações).</summary>
+    /// <summary>Tem algo para mostrar ao expandir a linha (subtarefas ou anotações); sem nada, a seta fica apagada.</summary>
     public bool TemDetalhes => TemSubtarefas || TemObservacoes;
+
+    /// <summary>Texto da caixa de anotações da linha expandida (grava enquanto digita).</summary>
+    [ObservableProperty]
+    private string _anotacoesEditadas = modelo.Observacoes ?? string.Empty;
+
+    /// <summary>Depois de gravar as anotações: atualiza o ícone, o tooltip e a seta.</summary>
+    public void AtualizarAnotacoes()
+    {
+        OnPropertyChanged(nameof(Observacoes));
+        OnPropertyChanged(nameof(TemObservacoes));
+        OnPropertyChanged(nameof(TemDetalhes));
+    }
 
     /// <summary>Linha expandida na lista, mostrando o passo a passo e as observações.</summary>
     [ObservableProperty]

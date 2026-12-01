@@ -46,6 +46,9 @@ public interface IAtividadeRepositorio
 
     /// <summary>Grava só as subtarefas (marcar/desmarcar direto na listagem).</summary>
     void DefinirSubtarefas(int id, IEnumerable<Subtarefa> subtarefas);
+
+    /// <summary>Grava só as observações/anotações (edição direto na linha expandida da listagem).</summary>
+    void DefinirObservacoes(int id, string? observacoes);
 }
 
 public class AtividadeRepositorio(IBanco banco, TimeProvider relogio) : RepositorioBase(banco, relogio), IAtividadeRepositorio
@@ -315,6 +318,14 @@ public class AtividadeRepositorio(IBanco banco, TimeProvider relogio) : Reposito
         conexao.Execute(
             "UPDATE Atividade SET Subtarefas = @json, AlteradoEm = @agora WHERE Id = @id",
             new { id, json = Subtarefa.ParaJson(subtarefas), agora = AgoraTexto() });
+    }
+
+    public void DefinirObservacoes(int id, string? observacoes)
+    {
+        using var conexao = AbrirConexao();
+        conexao.Execute(
+            "UPDATE Atividade SET Observacoes = @texto, AlteradoEm = @agora WHERE Id = @id",
+            new { id, texto = string.IsNullOrWhiteSpace(observacoes) ? null : observacoes, agora = AgoraTexto() });
     }
 
     private static object Parametros(Atividade a, string? criadoEm, string? alteradoEm) => new
